@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f64cba195bb3564ab00d35ae0697b8f, type: 3}
+  m_Name: Lost_BattleWinOption1
+  m_EditorClassIdentifier: 
+  dialogId: BattleWin_Option1
+  lines:
+  - speaker: The lost
+    content: "Na, na, na\u2014you've got no idea what's really in there."
+  - speaker: The lost
+    content: "Walls, turns, dead ends, all that\u2026 and the dark. One man in, ten
+      years lost."
+  - speaker: You
+    content: How old are you?
+  - speaker: The lost
+    content: One hundred seven.
+  - speaker: You
+    content: That's pretty long.
+  - speaker: The lost
+    content: Right? And being in there... it ends up feeling like there's no way
+      out. Not that being out here is any better...
+  - speaker: 
+    content: "His smile disappears \u2014\u2014 for a second."

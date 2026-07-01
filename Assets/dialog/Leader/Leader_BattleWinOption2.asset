@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f64cba195bb3564ab00d35ae0697b8f, type: 3}
+  m_Name: Leader_BattleWinOption2
+  m_EditorClassIdentifier: 
+  dialogId: BattleWin_Option2
+  lines:
+  - speaker: 
+    content: He holds your gaze.
+  - speaker: Leader
+    content: I don't know how to say.
+  - speaker: Leader
+    content: "You know he\u2019s kind of fragile, right? You were not surprised that
+      time."
+  - speaker: Leader
+    content: I came across him standing alone, with you asleep.
+  - speaker: Leader
+    content: He asked me about this place.
+  - speaker: Leader
+    content: I accidentally told him the turth. And he killed himself.
+  - speaker: 
+    content: "He faltered, just for a second, on the word \u201Ctruth.\u201D"
+  - speaker: You
+    content: Truth?
+  - speaker: Leader
+    content: Yeah...... the turth.
+  - speaker: Leader
+    content: 'The truth that many Buddhas have already fallen. '
+  - speaker: Leader
+    content: 'The truth that my people starve. '
+  - speaker: Leader
+    content: The truth that we are no different from who you once were.
+  - speaker: 
+    content: "You can see it\u2014\u2014the agitation rising in him now, barely contained."
+  - speaker: Leader
+    content: The truth that this great Buddha still stands here, while my people
+      hide in the caves.
+  - speaker: Leader
+    content: And what can I do? What should I hope for?
+  - speaker: Leader
+    content: ...I can only pray. Pray that some god will save us all.
+  - speaker: 
+    content: He turns and looks back at the great Buddha behind him.
+  - speaker: Leader
+    content: This is our only hope.
+  - speaker: 
+    content: His tragedy. Your iron will.
+  - speaker: You
+    content: You know it's wrong.
+  - speaker: Leader
+    content: What?
+  - speaker: You
+    content: I say you know it's wrong.
+  - speaker: Leader
+    content: ...then where is the hope?
+  - speaker: You
+    content: I don't know where the hope is. All I know is that it's definitely not
+      here.
+  - speaker: You
+    content: You guys are always talking about hope. And I don't give a shit.
+  - speaker: You
+    content: Hope or not, I stand. I walk.
+  - speaker: You
+    content: And so do you. And so do we all. You need a false idea to take a step?
+  - speaker: Leader
+    content: ............
+  - speaker: 
+    content: He stood, stunned.
+  - speaker: 
+    content: And suddenly, you hear something......

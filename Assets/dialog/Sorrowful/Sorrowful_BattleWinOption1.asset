@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f64cba195bb3564ab00d35ae0697b8f, type: 3}
+  m_Name: Sorrowful_BattleWinOption1
+  m_EditorClassIdentifier: 
+  dialogId: BattleWin_Option1
+  lines:
+  - speaker: The sorrowful
+    content: "It\u2019s been too long. We should have left\u2026 long before now."
+  - speaker: You
+    content: Then why?
+  - speaker: The sorrowful
+    content: We came here for hope.
+  - speaker: The sorrowful
+    content: "The Buddha fell. They\u2019ve given up hope. They prefer the cave now."
+  - speaker: 
+    content: She gazes up at the cave, as she always did.
