@@ -16,18 +16,18 @@ public class CardZone : MonoBehaviour
         // 是否是前排位置
         public bool isFrontRow;
         
-        // 位置索引（前排0-2，后排0-1）
+        // 位置索引（前排0-1，后排0）
         public int positionIndex;
     }
     
     [Header("区域基本信息")]
     public string zoneName = "战场区域";
-    public int maxCards = 5; // 3前排 + 2后排
+    public int maxCards = 3; // 2前排 + 1后排
     public bool isPlayerZone = true; // true=玩家区域，false=敌人区域
     
     [Header("前后排划分")]
-    public int frontRowCount = 3;
-    public int backRowCount = 2;
+    public int frontRowCount = 2;
+    public int backRowCount = 1;
     
     [Header("位置点")]
     public Transform[] frontRowPositions; // 前排位置点

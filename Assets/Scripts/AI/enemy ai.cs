@@ -38,7 +38,7 @@ public class enemyai : MonoBehaviour
                 targetCard = playableCards[0];
             if (enemy.resourceSystem.CurrentFaith >= 3 && targetCard != null)
             {
-                int i = 2; 
+                int i = 1; 
                 while (i >= 0)
                 {
                     if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
