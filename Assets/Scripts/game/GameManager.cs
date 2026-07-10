@@ -1183,6 +1183,11 @@ public class GameManager : MonoBehaviour
                 ForceEndPlayerAction();
             }
         }
+
+        if (Input.GetKeyDown(KeyCode.E) && !isGameOver)
+        {
+            EndGame(true, "玩家按E跳过战斗");
+        }
         
         if (Input.GetKeyDown(KeyCode.R))
         {

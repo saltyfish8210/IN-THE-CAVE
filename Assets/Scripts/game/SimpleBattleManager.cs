@@ -56,6 +56,14 @@ public class SimpleBattleManager : MonoBehaviour
         EndGame(false, "Button Lose");
     }
 
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.E) && !isGameOver)
+        {
+            Win();
+        }
+    }
+
     public void EndGame(bool playerWon, string reason)
     {
         if (isGameOver) return;

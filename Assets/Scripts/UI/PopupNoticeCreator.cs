@@ -1,7 +1,9 @@
 using UnityEngine;
-using UnityEditor;
 using UnityEngine.UI;
 using TMPro;
+
+#if UNITY_EDITOR
+using UnityEditor;
 
 public class PopupNoticeCreator
 {
@@ -161,3 +163,4 @@ public class PopupNoticeCreator
         return btnObj;
     }
 }
+#endif
