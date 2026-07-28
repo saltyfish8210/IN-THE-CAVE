@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
 OcclusionCullingSettings:
@@ -1728,23 +1728,23 @@ MonoBehaviour:
   dialogController: {fileID: 1641985949}
   dialogLines:
   - speaker: 
-    content: "And so the cave collapsed, and the Great Buddha \u2014 the so-called
-      \u201Conly hope\u201D \u2014 was buried. The sound drew the others here."
+    content: "\"And so the cave collapsed, and the Great Buddha \u2014 the so-called
+      \u201Conly hope\u201D \u2014 was buried. The sound drew the others here.\""
   - speaker: 
     content: Dust fills the air. Did the Leader shed a tear, or was it lost in the
       dust? You cannot see.
   - speaker: 
-    content: "As the dust settled, the Leader stood revealed \u2014 alone and covered
-      in dust."
+    content: "\"As the dust settled, the Leader stood revealed \u2014 alone and covered
+      in dust.\""
   - speaker: The leader
-    content: "So\u2026 what now? Is anything even left? "
+    content: "\"So\u2026 what now? Is anything even left? \""
   - speaker: 
-    content: "Such bitterness \u2014\u2014 and yet it's a taste shared by every heart
+    content: "\"Such bitterness \u2014\u2014 and yet it's a taste shared by every heart
       present. Even yours, which now feels the sting that threatens to bring tears
-      to your own eyes."
+      to your own eyes.\""
   - speaker: 
-    content: "But you feel it \u2014\u2014 something remains beneath the cruel rock.
-      And you say:"
+    content: "\"But you feel it \u2014\u2014 something remains beneath the cruel rock.
+      And you say:\""
   - speaker: You
     content: Watch.
   npcName: unknow
@@ -3717,7 +3717,25 @@ MonoBehaviour:
   dialogController: {fileID: 1641985949}
   dialogLines:
   - speaker: 
-    content: END.
+    content: "\"And so the cave collapsed, and the Great Buddha \u2014 the so-called
+      \u201Conly hope\u201D \u2014 was buried. The sound drew the others here.\""
+  - speaker: 
+    content: Dust fills the air. Did the Leader shed a tear, or was it lost in the
+      dust? You cannot see.
+  - speaker: 
+    content: "\"As the dust settled, the Leader stood revealed \u2014 alone and covered
+      in dust.\""
+  - speaker: The leader
+    content: "\"So\u2026 what now? Is anything even left? \""
+  - speaker: 
+    content: "\"Such bitterness \u2014\u2014 and yet it's a taste shared by every heart
+      present. Even yours, which now feels the sting that threatens to bring tears
+      to your own eyes.\""
+  - speaker: 
+    content: "\"But you feel it \u2014\u2014 something remains beneath the cruel rock.
+      And you say:\""
+  - speaker: You
+    content: Watch.
   npcName: unknow
   nextdialog: {fileID: 0}
 --- !u!1 &1364008902
@@ -4016,16 +4034,26 @@ MonoBehaviour:
   playercardDatabase: {fileID: 11400000, guid: 21e01924635ef614da761e0aa78c3125, type: 2}
   dialogController: {fileID: 1641985949}
   dialogLines:
-  - speaker: leader
-    content: Here is our cave.
-  - speaker: leader
-    content: These are the must here.
   - speaker: 
-    content: He suddenly turned, handed you a deck of cards.
+    content: "\"And so the cave collapsed, and the Great Buddha \u2014 the so-called
+      \u201Conly hope\u201D \u2014 was buried. The sound drew the others here.\""
   - speaker: 
-    content: You got 10 Monks, 5 Warrior Monks, 5 Healer Monks.
+    content: Dust fills the air. Did the Leader shed a tear, or was it lost in the
+      dust? You cannot see.
   - speaker: 
-    content: When you checked your cards, the leader disappeared.
+    content: "\"As the dust settled, the Leader stood revealed \u2014 alone and covered
+      in dust.\""
+  - speaker: The leader
+    content: "\"So\u2026 what now? Is anything even left? \""
+  - speaker: 
+    content: "\"Such bitterness \u2014\u2014 and yet it's a taste shared by every heart
+      present. Even yours, which now feels the sting that threatens to bring tears
+      to your own eyes.\""
+  - speaker: 
+    content: "\"But you feel it \u2014\u2014 something remains beneath the cruel rock.
+      And you say:\""
+  - speaker: You
+    content: Watch.
   npcName: leader
   nextdialog: {fileID: 0}
 --- !u!1 &1447151530
