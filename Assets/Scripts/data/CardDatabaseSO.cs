@@ -161,6 +161,25 @@ public class CardDatabaseSO : ScriptableObject
         Debug.Log($"已向牌组添加{count}张 {card.cardName}");
     }
 
+    // 更明确的命名：向玩家牌组追加指定卡牌
+    public void AddCardsToPlayerDeck(string cardId, int count = 1)
+    {
+        AddCardToPlayerDeck(cardId, count);
+    }
+
+    // 更明确的命名：向玩家拥有牌追加指定卡牌
+    public void AddCardsToPlayerOwnedPile(string cardId, int count = 1)
+    {
+        AddCardToPlayerOwnedPile(cardId, count);
+    }
+
+    // 显式清空玩家牌组（仅在你明确需要重置时调用）
+    public void ClearPlayerDeck()
+    {
+        playerDeckCardIds.Clear();
+        Debug.Log("已清空玩家牌组");
+    }
+
 
     // 记录当前玩家牌组（创建备份）
     public void BackupPlayerDeck()

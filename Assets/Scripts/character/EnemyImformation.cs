@@ -29,13 +29,6 @@ public class EnemyImformation : MonoBehaviour
                 backupEnemyOwnedCardIds = new List<string>(enemyCardDatabase.playerOwnedCardIds);
                 Debug.Log("已备份敌人卡牌数据库");
             }
-            
-            // 清空玩家卡牌
-            if (playerCardDatabase != null)
-            {
-                playerCardDatabase.playerDeckCardIds.Clear();
-                playerCardDatabase.playerOwnedCardIds.Clear();
-            }
         }
         else
         {

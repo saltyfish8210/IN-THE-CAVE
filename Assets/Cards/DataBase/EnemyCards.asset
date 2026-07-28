@@ -18,6 +18,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 61da3577827b3114c96cae4e38602424, type: 2}
   playerOwnedCardIds: []
   playerDeckCardIds:
-  - 001
-  - 001
+  - 101
+  - 102
+  - 103
+  - 104
+  - 003
+  - 010
   playerDiscardPileCardIds: []

@@ -1,20 +1,25 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+// 目标规则：只负责“如何选目标”，不关心具体能力
+public enum TargetRule
+{
+    Front,
+    Diagonal,
+    FrontRow,
+    Range,
+    All
+}
+
 // 特殊效果枚举
 public enum SpecialEffect
 {
-    MeleeAttack,       // 近战攻击
-    RangedAttack,      // 远程攻击
-    Tough,   // 减伤
-    Healer,            // 治疗者
-    Guardian,          // 守护
-    MeleeAreaAttack,       // 近战范围攻击
-    RangedAreaAttack,      // 远程范围攻击
-    AllAreaAttack,        // 全体范围攻击
-
-    Star,              // 星星
-    Moon,             // 月亮
+    Attack,
+    Tough,
+    Healer,
+    Guardian,
+    Star,
+    Moon
 }
 
 //持续效果枚举
@@ -70,6 +75,10 @@ public class CardDataSO : ScriptableObject
     [Tooltip("是否允许放在后排")]
     public bool canPlaceBack = true;
 
+    [Header("战斗配置")]
+    [Tooltip("卡牌目标规则：决定这个卡牌的目标选择方式")]
+    public TargetRule targetRule = TargetRule.Front;
+
     [Header("特殊效果")]
     [Tooltip("该卡包含的特殊效果列表")]
     public List<SpecialEffect> specialEffects = new List<SpecialEffect>();
@@ -120,6 +129,7 @@ public class CardRuntimeData
     public List<ContinuousEffect> ContinuousEffects;
     public bool CanPlaceFront;
     public bool CanPlaceBack;
+    public TargetRule TargetRule;
     public Sprite CardArt;
     public string Description;
 
@@ -138,6 +148,7 @@ public class CardRuntimeData
         ContinuousEffects = new List<ContinuousEffect>(so.continuousEffects);
         CanPlaceFront = so.canPlaceFront;
         CanPlaceBack = so.canPlaceBack;
+        TargetRule = so.targetRule;
         CardArt = so.cardArt;
         Description = so.description;
     }
@@ -168,6 +179,20 @@ public class CardRuntimeData
     public bool HasStatusEffect(ContinuousEffect effect)
     {
         return ContinuousEffects.Contains(effect);
-        
+    }
+
+    public bool IsAttackCard()
+    {
+        return HasEffect(SpecialEffect.Attack);
+    }
+
+    public bool IsHealCard()
+    {
+        return HasEffect(SpecialEffect.Healer);
+    }
+
+    public bool IsSupportCard()
+    {
+        return HasEffect(SpecialEffect.Guardian) || HasEffect(SpecialEffect.Healer);
     }
 }

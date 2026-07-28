@@ -8,290 +8,89 @@ public class enemyai : MonoBehaviour
 
     public void AIDrawCard(string name)
     {
-        if (name == "leader" && turn == 1)
+        UniversalController enemy = GameManager.Instance != null ? GameManager.Instance.enemy : null;
+        if (enemy == null)
         {
-            Debug.Log($"AI第 {turn} 回合抽卡开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            enemy.DrawCard();
-            enemy.cardDatabase.AddCardToPlayerOwnedPile("010", 4);
+            return;
         }
-        else
-        {
-            Debug.Log($"AI第 {turn} 回合抽卡开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            enemy.DrawCard();
-        }
+
+        Debug.Log($"[SimpleAI] 第 {turn + 1} 回合抽卡开始...");
+        enemy.DrawCard();
     }
 
     public void AIPlayCard(string name)
     {
         turn++;
-        if (name == "the stupid")
-        {
-            Debug.Log($"Stupid AI第 {turn} 回合行动开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            CardZone enemyBattlefield = enemy.battlefield;
-            CardZone enemyHandZone = enemy.handZone;
-            List<CardEntity> playableCards = enemy.handZone.GetAllCards();
-            CardEntity targetCard = null;
-            if (playableCards.Count > 0)
-                targetCard = playableCards[0];
-            if (enemy.resourceSystem.CurrentFaith >= 3 && targetCard != null)
-            {
-                int i = 1; 
-                while (i >= 0)
-                {
-                    if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
-                    {
-                        return;
-                    }
-                    i--;
-                }
-            }
-            return;
-        }
-        else if (name == "the little")
-        {
-            Debug.Log($"Little AI第 {turn} 回合行动开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            CardZone enemyBattlefield = enemy.battlefield;
-            CardZone enemyHandZone = enemy.handZone;
-            List<CardEntity> playableCards = enemy.handZone.GetAllCards();
-            CardEntity targetCard = null;
-            if (playableCards.Count == 0)
-                return;
-            if (enemyBattlefield.GetBackRowCards().Count >= 2)
-            {
-                targetCard = playableCards.Find(card => card.CardData.CardName == "守僧");
-                if (targetCard != null && enemy.resourceSystem.CurrentFaith >= 1)
-                {
-                    int i = 2; 
-                    while (i >= 1)
-                    {
-                        if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
-                        {
-                            return;
-                        }
-                        i--;
-                    }
-                }
-            }
-            else
-            {
-                if(enemy.resourceSystem.CurrentFaith <= 1)
-                {
-                    return;
-                }
-                else if (enemy.resourceSystem.CurrentFaith <= 2)
-                {
-                    targetCard = playableCards.Find(card => card.CardData.CardName == "飞天");
-                    if (targetCard != null)
-                    {
-                        int i = 1; 
-                        while (i >= 0)
-                        {
-                            if (enemyBattlefield.PlaceCardAtPosition(targetCard, false, i, enemyHandZone))
-                            {
-                                return;
-                            }
-                            i--;
-                        }
-                    }
-                }
-                else
-                {
-                    targetCard = playableCards.Find(card => card.CardData.CardName == "莲花化身");
-                    if (targetCard != null)
-                    {
-                        int i = 1; 
-                        while (i >= 0)
-                        {
-                            if (enemyBattlefield.PlaceCardAtPosition(targetCard, false, i, enemyHandZone))
-                            {
-                                return;
-                            }
-                            i--;
-                        }
-                    }
-                    targetCard = playableCards.Find(card => card.CardData.CardName == "天宫乐伎");
-                    if (targetCard != null)
-                    {
-                        int i = 1; 
-                        while (i >= 0)
-                        {
-                            if (enemyBattlefield.PlaceCardAtPosition(targetCard, false, i, enemyHandZone))
-                            {
-                                return;
-                            }
-                            i--;
-                        }
-                    }
-                }
-            }
-            return;
-        }
-        else if (name == "the lost")
-        {
-            Debug.Log($"Lost AI第 {turn} 回合行动开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            CardZone enemyBattlefield = enemy.battlefield;
-            CardZone enemyHandZone = enemy.handZone;
-            List<CardEntity> playableCards = enemy.handZone.GetAllCards();
-            CardEntity targetCard = null;
-            if (playableCards.Count == 0)
-                return;
-            if (enemyBattlefield.GetFrontRowCards().Count >= 3)
-            {
-                targetCard = playableCards.Find(card => card.CardData.CardName == "飞天");
-                if (targetCard != null && enemy.resourceSystem.CurrentFaith >= 2)
-                {
-                    int i = 1; 
-                    while (i >= 0)
-                    {
-                        if (enemyBattlefield.PlaceCardAtPosition(targetCard, false, i, enemyHandZone))
-                        {
-                            return;
-                        }
-                        i--;
-                    }
-                }
-            }
-            else
-            {
-                if(enemy.resourceSystem.CurrentFaith <= 1)
-                {
-                    return;
-                }
-                else if (enemy.resourceSystem.CurrentFaith <= 2)
-                {
-                    targetCard = playableCards.Find(card => card.CardData.CardName == "力士");
-                    if (targetCard != null)
-                    {
-                        int i = 2; 
-                        while (i >= 0)
-                        {
-                            if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
-                            {
-                                return;
-                            }
-                            i--;
-                        }
-                    }
-                }
-                else
-                {
-                    targetCard = playableCards.Find(card => card.CardData.CardName == "金刚力士");
-                    if (targetCard != null)
-                    {
-                        int i = 2; 
-                        while (i >= 0)
-                        {
-                            if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
-                            {
-                                return;
-                            }
-                            i--;
-                        }
-                    }
-                }
-            }
-            return;
-        }
-        else if (name == "the sorrowful")
-        {
-            Debug.Log($"Lost AI第 {turn} 回合行动开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            CardZone enemyBattlefield = enemy.battlefield;
-            CardZone enemyHandZone = enemy.handZone;
-            List<CardEntity> playableCards = enemy.handZone.GetAllCards();
-            CardEntity targetCard = null;
-            if(enemy.resourceSystem.CurrentFaith <= 2)
-            {
-                return;
-            }
-            else if (enemy.resourceSystem.CurrentFaith >= 3)
-            {
-                targetCard = playableCards.Find(card => card.CardData.CardName == "佛首");
-                if (targetCard != null)
-                {
-                    int i = 2; 
-                    while (i >= 0)
-                    {
-                        if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
-                        {
-                            return;
-                        }
-                        i--;
-                    }
-                }
-            }
 
-            if (enemy.resourceSystem.CurrentFaith >= 4)
-            {
-                targetCard = playableCards.Find(card => card.CardData.CardName == "书文殊菩萨");
-                if (targetCard != null)
-                {
-                    int i = 1; 
-                    while (i >= 0)
-                    {
-                        if (enemyBattlefield.PlaceCardAtPosition(targetCard, false, i, enemyHandZone))
-                        {
-                            return;
-                        }
-                        i--;
-                    }
-                }
-
-                targetCard = playableCards.Find(card => card.CardData.CardName == "剑文殊菩萨");
-                if (targetCard != null)
-                {
-                    int i = 2; 
-                    while (i >= 0)
-                    {
-                        if (enemyBattlefield.PlaceCardAtPosition(targetCard, true, i, enemyHandZone))
-                        {
-                            return;
-                        }
-                        i--;
-                    }
-                }
-            }
-            return;
-        }
-        else if (name == "leader")
+        UniversalController enemy = GameManager.Instance != null ? GameManager.Instance.enemy : null;
+        if (enemy == null || enemy.handZone == null || enemy.battlefield == null)
         {
-            Debug.Log($"Lost AI第 {turn} 回合行动开始...");
-            UniversalController enemy = GameManager.Instance.enemy;
-            CardZone enemyBattlefield = enemy.battlefield;
-            CardZone enemyHandZone = enemy.handZone;
-            List<CardEntity> playableCards = enemy.handZone.GetAllCards();
-            CardEntity targetCard = null;
-            targetCard = playableCards.Find(card => card.CardData.CardName == "佛首");
-            if (targetCard != null && enemy.resourceSystem.CurrentFaith >= 5)
-            {
-                enemyBattlefield.PlaceCardAtPosition(targetCard, true, 2, enemyHandZone);
-            }
-            else if (targetCard == null)
-            {
-                if (enemy.resourceSystem.CurrentFaith >= 1)
-                {
-                    targetCard = playableCards.Find(card => card.CardData.CardName == "愈僧");
-                    if (targetCard != null)
-                    {
-                        int i = 1; 
-                        while (i >= 0)
-                        {
-                            if (enemyBattlefield.PlaceCardAtPosition(targetCard, false, i, enemyHandZone))
-                            {
-                                return;
-                            }
-                            i--;
-                        }
-                    }
-                }
-            }
             return;
         }
+
+        Debug.Log($"[SimpleAI] 第 {turn} 回合开始出牌");
+
+        List<CardEntity> playableCards = enemy.handZone.GetAllCards();
+        if (playableCards.Count == 0)
+        {
+            Debug.Log("[SimpleAI] 手牌为空，跳过出牌");
+            return;
+        }
+
+        CardEntity chosenCard = playableCards.Find(card =>
+            card != null &&
+            card.CardData != null &&
+            card.IsOnHand &&
+            card.Owner == enemy &&
+            card.CardData.FaithCost <= enemy.resourceSystem.CurrentFaith);
+
+        if (chosenCard == null)
+        {
+            Debug.Log("[SimpleAI] 没有能支付费用的卡牌，跳过出牌");
+            return;
+        }
+
+        bool preferFrontRow = ShouldPreferFrontRow(chosenCard);
+        bool placed = enemy.battlefield.AutoPlaceCard(chosenCard, enemy.handZone, preferFrontRow);
+
+        if (!placed)
+        {
+            placed = enemy.battlefield.AutoPlaceCard(chosenCard, enemy.handZone, !preferFrontRow);
+        }
+
+        if (placed)
+        {
+            Debug.Log($"[SimpleAI] 已放置卡牌: {chosenCard.CardData.CardName}");
+        }
+        else
+        {
+            Debug.LogWarning($"[SimpleAI] 没有可用位置放置卡牌: {chosenCard.CardData.CardName}");
+        }
+    }
+
+    private bool ShouldPreferFrontRow(CardEntity card)
+    {
+        if (card == null || card.CardData == null)
+        {
+            return true;
+        }
+
+        if (card.CardData.CanPlaceFront && !card.CardData.CanPlaceBack)
+        {
+            return true;
+        }
+
+        if (!card.CardData.CanPlaceFront && card.CardData.CanPlaceBack)
+        {
+            return false;
+        }
+
+        if (card.CardData.HasEffect(SpecialEffect.Healer))
+        {
+            return false;
+        }
+
+        return true;
     }
     // Start is called before the first frame update
     void Start()

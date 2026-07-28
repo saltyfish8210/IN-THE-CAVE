@@ -298,7 +298,7 @@ public class CardEntity : MonoBehaviour
         
         Debug.Log($"{CardData.CardName} 执行行动");
 
-        if(_cardData.HasEffect(SpecialEffect.MeleeAttack))
+        if(_cardData.HasEffect(SpecialEffect.Attack))
         {
             
         }

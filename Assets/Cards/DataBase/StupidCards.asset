@@ -13,17 +13,7 @@ MonoBehaviour:
   m_Name: StupidCards
   m_EditorClassIdentifier: 
   allCards:
-  - {fileID: 11400000, guid: 9c90c29a2882c194a84859deac0c1946, type: 2}
+  - {fileID: 11400000, guid: fca23ca7caf578e4d8868863d8562d4b, type: 2}
   playerOwnedCardIds: []
-  playerDeckCardIds:
-  - 006
-  - 006
-  - 006
-  - 006
-  - 006
-  - 006
-  - 006
-  - 006
-  - 006
-  - 006
+  playerDeckCardIds: []
   playerDiscardPileCardIds: []

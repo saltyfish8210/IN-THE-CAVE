@@ -65,8 +65,8 @@ public class UniversalController : MonoBehaviour
         
         if (battlefield != null)
         {
-            battlefield.frontRowCount = 3;
-            battlefield.backRowCount = 2;
+            battlefield.frontRowCount = 2;
+            battlefield.backRowCount = 1;
         }
     }
 

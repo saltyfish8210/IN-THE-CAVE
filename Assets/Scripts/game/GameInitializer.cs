@@ -163,6 +163,11 @@ public class GameInitializer : MonoBehaviour
             _player.Initialize(name: "玩家", isPlayer: true, startingHope: settings.playerStartingHope, startingFaith: settings.playerStartingFaith);
             Debug.Log($"玩家初始faith: {settings.playerStartingFaith}, hope: {settings.playerStartingHope}");
 
+            if (cardDatabase != null)
+            {
+                _player.cardDatabase = cardDatabase;
+            }
+
             _player.InitializeUI();
         }
         else
@@ -177,17 +182,27 @@ public class GameInitializer : MonoBehaviour
             GameObject enemyObj = Instantiate(enemyPrefab, gameBoardParent);
             enemyObj.name = "Enemy";
             _enemy = enemyObj.GetComponent<EnemyController>();
-
-            _enemyBattlefield = _enemy.battlefield;
-            _enemyHandZone = _enemy.handZone;
             
             if (_enemy == null)
             {
                 Debug.LogError("敌人预制体上没有EnemyController组件！");
                 yield break;
             }
-            _enemy.cardDatabase = EnemyImformation.instance.enemyCardDatabase;
-            Debug.Log($"敌人卡牌数据库已设置为 {EnemyImformation.instance.enemyCardDatabase}");
+
+            _enemyBattlefield = _enemy.battlefield;
+            _enemyHandZone = _enemy.handZone;
+
+            if (EnemyImformation.instance != null && EnemyImformation.instance.enemyCardDatabase != null)
+            {
+                _enemy.cardDatabase = EnemyImformation.instance.enemyCardDatabase;
+                Debug.Log($"敌人卡牌数据库已设置为 {EnemyImformation.instance.enemyCardDatabase}");
+            }
+            else
+            {
+                _enemy.cardDatabase = cardDatabase;
+                Debug.LogWarning("未找到 EnemyImformation 或其 enemyCardDatabase，敌人将临时使用通用 cardDatabase");
+            }
+
             _enemy.Initialize(name: "敌人", isPlayer: false, startingHope: settings.enemyStartingHope, startingFaith: settings.enemyStartingFaith);
             Debug.Log($"敌人初始faith: {settings.enemyStartingFaith}, hope: {settings.enemyStartingHope}");
 
@@ -310,8 +325,7 @@ public class GameInitializer : MonoBehaviour
         
         Debug.Log($"{character.characterName} 初始手牌: {character.GetHandCount()} 张");
     }
-    
-    
+
     // 确保必要组件存在
     private void EnsureEssentialComponents()
     {

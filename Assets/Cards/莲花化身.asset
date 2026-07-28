@@ -23,6 +23,6 @@ MonoBehaviour:
   faithCost: 3
   canPlaceFront: 1
   canPlaceBack: 1
-  specialEffects: 06000000
+  specialEffects: 00000000
   continuousEffects: 
   story: "\u8FD9\u662F\u5361\u724C\u7684\u80CC\u666F\u6545\u4E8B\u793A\u4F8B..."

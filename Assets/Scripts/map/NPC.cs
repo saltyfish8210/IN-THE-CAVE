@@ -133,8 +133,6 @@ public class NPCInteract : MonoBehaviour
         if (story.battleWon)
         {
             currentStage = NPCStoryStage.BattleWinMain;
-            playercardDatabase.AddCardToPlayerOwnedPile(card1, num_card1);
-            playercardDatabase.AddCardToPlayerOwnedPile(card2, num_card2);
             PlayDialog("BattleWinMain");
             return;
         }

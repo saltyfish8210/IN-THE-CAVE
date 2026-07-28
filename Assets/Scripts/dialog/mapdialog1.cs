@@ -5,7 +5,6 @@ using UnityEngine;
 public class mapdialog1 : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private CardDatabaseSO playercardDatabase;
     public DialogController dialogController;
     public DialogLine[] dialogLines;
     public string npcName = "leader";
@@ -37,10 +36,6 @@ public class mapdialog1 : MonoBehaviour
         GameObject leader = GameObject.Find("leader");
 
         leader.transform.position = new Vector3(-205.0f, 0.25f, leader.transform.position.z);
-
-        playercardDatabase.AddCardToPlayerOwnedPile("001", 5);
-        playercardDatabase.AddCardToPlayerOwnedPile("002", 3);
-        playercardDatabase.AddCardToPlayerOwnedPile("010", 2);
         
         if (nextdialog != null)
             nextdialog.SetActive(true);

@@ -331,8 +331,8 @@ public class CardZone : MonoBehaviour
     {
         List<CardEntity> targets = new List<CardEntity>();
         
-        // 如果攻击者有远程攻击能力，可以攻击任何目标
-        if (canAttackBackRow || (attacker.CardData.HasEffect(SpecialEffect.RangedAttack)))
+        // 如果目标规则允许攻击后排或是范围攻击，则可以攻击任何目标
+        if (canAttackBackRow || attacker.CardData.TargetRule == TargetRule.Range || attacker.CardData.TargetRule == TargetRule.All)
         {
             targets = GetAllCards();
         }
