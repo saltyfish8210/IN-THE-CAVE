@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,6 +12,7 @@ public class mapdialog1 : MonoBehaviour
 
     void Start()
     {
+        // ⭐ 已经见过 leader，就不再播放开场对话
         if (GameState.Instance != null &&
             GameState.Instance.story != null &&
             GameState.Instance.story.metVillageChief)
@@ -20,23 +21,14 @@ public class mapdialog1 : MonoBehaviour
             return;
         }
 
-        NPCInteract leaderNpc = null;
-        GameObject leaderObj = GameObject.Find("leader");
-        if (leaderObj != null)
-        {
-            leaderNpc = leaderObj.GetComponent<NPCInteract>();
-            if (leaderNpc != null)
-                leaderNpc.enabled = false;
-        }
-
         dialogController.StartDialog(
             npcName,
             dialogLines,
-            () => OnDialogEnd(leaderNpc)
+            OnDialogEnd
         );
     }
 
-    void OnDialogEnd(NPCInteract leaderNpc)
+    void OnDialogEnd()
     {
         if (dialogController != null)
             dialogController.EndDialog();
@@ -45,9 +37,6 @@ public class mapdialog1 : MonoBehaviour
 
         leader.transform.position = new Vector3(-205.0f, 0.25f, leader.transform.position.z);
         
-        if (leaderNpc != null)
-            leaderNpc.enabled = true;
-
         if (nextdialog != null)
             nextdialog.SetActive(true);
 
