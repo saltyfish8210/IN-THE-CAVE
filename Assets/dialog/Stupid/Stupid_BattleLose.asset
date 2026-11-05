@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleLose
   lines:
-  - speaker: The stupid
+  - speaker: The Stupid
     content: Finally, I won......!
-  - speaker: The stupid
+  - speaker: The Stupid
     content: He raises his arms high, lost in the joy of victory.

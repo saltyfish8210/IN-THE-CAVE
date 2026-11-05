@@ -13,11 +13,6 @@ public class NPCInteract : MonoBehaviour
     public string option1 = null;
     public string option2 = null;
     public string leave = null;
-    public CardDatabaseSO enemyCardDatabase;
-    public string card1;
-    public string card2;
-    public int num_card1;
-    public int num_card2;
 
     [Header("Dialog Data")]
     public List<DialogData> dialogs;
@@ -26,15 +21,17 @@ public class NPCInteract : MonoBehaviour
     public string npcId = "VillageChief";
 
     [Header("Battle")]
-    public string battleSceneName = "cardbattle";
+    public string battleSceneName = SceneNames.CardBattle;
+    [Tooltip("新战斗的敌人牌组键；留空则使用 npcId")]
+    public string battleEnemyId = "";
+    [Tooltip("标记最终战；战斗界面标题会显示 FINAL BATTLE")]
+    public bool isFinalBattle = false;
 
     [Header("Input")]
     public KeyCode interactKey = KeyCode.E;
 
     [Header("UI")]
     public GameObject talkHint;
-
-    [SerializeField] private CardDatabaseSO playercardDatabase;
 
     private bool playerInRange;
     private bool dialogOpen;
@@ -129,24 +126,25 @@ public class NPCInteract : MonoBehaviour
     void StartDialogByCurrentStage()
     {
         var story = GameState.Instance.story;
+        bool isResultTarget = story.lastBattleNpcId == npcId;
 
-        if (story.battleWon)
+        if (story.battleWon && isResultTarget)
         {
             currentStage = NPCStoryStage.BattleWinMain;
             PlayDialog("BattleWinMain");
             return;
         }
 
-        if (story.battleLostOnce)
+        if (story.battleLostOnce && isResultTarget)
         {
             currentStage = NPCStoryStage.BattleLose;
             PlayDialog("BattleLose");
             return;
         }
 
-        if (!story.metVillageChief)
+        if (!story.HasMet(npcId))
         {
-            story.metVillageChief = true;
+            story.MarkMet(npcId);
             currentStage = NPCStoryStage.FirstMeet;
             PlayDialog("FirstMeet");
             return;
@@ -196,7 +194,7 @@ public class NPCInteract : MonoBehaviour
 
             case NPCStoryStage.BattleLose:
                 // 播放完失败对白：立刻关闭对话框；等玩家再次靠近并按 E 才进入 ReadyAsk
-                GameState.Instance.story.battleLostOnce = false;
+                ClearBattleResult();
                 dialogController.EndDialog();
                 FinishDialog();
                 break;
@@ -231,8 +229,12 @@ public class NPCInteract : MonoBehaviour
         GameState.Instance.story.readyForBattle = true;
         GameState.Instance.story.battleUnlocked = true;
         GameState.Instance.story.lastBattleNpcId = npcId;
-        EnemyImformation.instance.enemyName = npcName;
-        EnemyImformation.instance.enemyCardDatabase = enemyCardDatabase;
+        // 清除上一场战斗的结果，避免中途返回时误触发上场的胜负对话
+        GameState.Instance.story.battleWon = false;
+        GameState.Instance.story.battleLostOnce = false;
+        // 新战斗：敌人显示名 + 牌组键；剧情路由 id 仍由 StoryFlags.lastBattleNpcId 负责
+        string enemyId = string.IsNullOrEmpty(battleEnemyId) ? npcId : battleEnemyId;
+        GameState.Instance.battleRequest = new BattleRequest(npcName, enemyId, isFinalBattle, 0);
         Debug.Log("[NPCInteract] 玩家准备好战斗，记录战斗来源 NPC ID: " + npcId);
 
         dialogController.EndDialog();
@@ -295,6 +297,13 @@ public class NPCInteract : MonoBehaviour
 
         dialogController.EndDialog();
         FinishDialog();
+
+        // Leader 的胜利菜单要保留，直到玩家听完“My friend”并进入结局；
+        // 其他 NPC 离开后清掉战斗结果，避免下一场战斗播放错误对白。
+        if (npcId != "leader")
+        {
+            ClearBattleResult();
+        }
     }
 
     // =======================
@@ -302,8 +311,29 @@ public class NPCInteract : MonoBehaviour
     // =======================
     void ForceCloseDialog()
     {
+        bool hadBattleResult = currentStage == NPCStoryStage.BattleWinMain
+                               || currentStage == NPCStoryStage.BattleWinMenu
+                               || currentStage == NPCStoryStage.BattleWinSubDialog
+                               || currentStage == NPCStoryStage.BattleLose;
+
+        // 普通 NPC 的战斗结果在关闭对话时清掉；Leader 的胜利结果保留到结局。
+        if (hadBattleResult && (currentStage == NPCStoryStage.BattleLose || npcId != "leader"))
+        {
+            ClearBattleResult();
+        }
+
         dialogController.EndDialog();
         FinishDialog();
+    }
+
+    void ClearBattleResult()
+    {
+        if (GameState.Instance == null || GameState.Instance.story == null)
+            return;
+
+        GameState.Instance.story.battleWon = false;
+        GameState.Instance.story.battleLostOnce = false;
+        GameState.Instance.story.lastBattleNpcId = string.Empty;
     }
 
     void FinishDialog()

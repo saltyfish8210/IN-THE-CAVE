@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleLose
   lines:
-  - speaker: Leader
+  - speaker: The Leader
     content: ......

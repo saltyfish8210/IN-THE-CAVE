@@ -17,7 +17,7 @@ public class Performation1 : MonoBehaviour
         // ⭐ 如果已经见过村长，说明不是第一次进入主世界
         if (GameState.Instance != null &&
             GameState.Instance.story != null &&
-            GameState.Instance.story.metVillageChief)
+            GameState.Instance.story.mapIntroPlayed)
         {
             // 直接禁用这个演出
             gameObject.SetActive(false);
@@ -39,18 +39,27 @@ public class Performation1 : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        if (ismoving == true)
-        {
-            leader.transform.position = new Vector3(leader.transform.position.x - 0.025f, leader.transform.position.y, leader.transform.position.z);
-            player.transform.position = new Vector3(player.transform.position.x - 0.025f, player.transform.position.y, player.transform.position.z);
+        if (ismoving != true)
+            return;
 
-            if (player.transform.position.x <= 8.0f)
-            {
-                ismoving = false;
-                wall.SetActive(true); 
-                playerMovement.EnableMove(true);
+        // 这个对象会 DontDestroyOnLoad；如果演出没结束就切场景，场景内的引用会被销毁。
+        if (leader == null || player == null || playerMovement == null)
+        {
+            ismoving = false;
+            return;
+        }
+
+        leader.transform.position = new Vector3(leader.transform.position.x - 0.025f, leader.transform.position.y, leader.transform.position.z);
+        player.transform.position = new Vector3(player.transform.position.x - 0.025f, player.transform.position.y, player.transform.position.z);
+
+        if (player.transform.position.x <= 8.0f)
+        {
+            ismoving = false;
+            if (wall != null)
+                wall.SetActive(true);
+            playerMovement.EnableMove(true);
+            if (dialog != null)
                 dialog.SetActive(true);
-            }
         }
     }
 }

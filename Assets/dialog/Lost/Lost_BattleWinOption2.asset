@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option2
   lines:
-  - speaker: The lost
+  - speaker: The Lost
     content: Yessir!
   - speaker: 
     content: He didn't move a finger.

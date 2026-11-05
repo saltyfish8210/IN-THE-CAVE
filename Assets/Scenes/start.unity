@@ -1590,12 +1590,12 @@ MonoBehaviour:
   - speaker: 
     content: "For the old legends speak of salvation coming from the North, and a
       miracle seems to prove them right: in certain caves, ancient Buddha statues
-      still stand\u2014silent sentinels passed down from"
+      still stand\u2014silent sentinels passed down from generation to generation."
   - speaker: Friend
     content: Do you really believe in the Buddha that the elderly are always talking
       on about?
   - speaker: Friend
-    content: Buddha, the savior of us alll?
+    content: Buddha, the savior of us all?
   - speaker: You
     content: I don't know.
   - speaker: Friend
@@ -2177,36 +2177,36 @@ MonoBehaviour:
   dialogController: {fileID: 247552361}
   dialogLines:
   - speaker: 
-    content: Red, all the red, you woke up and found your firend already dead in
-      a blood pool.
+    content: Red, all the red. You woke up and found your friend was already dead
+      in a blood pool.
   - speaker: 
-    content: That's not a common scene even in this time, yet somehow you were not
+    content: That's not a common scene even in this time, yet somehow you weren't
       that surprised.
-  - speaker: Unknow
+  - speaker: ???
     content: You seem not surprised.
   - speaker: 
-    content: A man in black suddenly talked to you, reavling his presence. His voice
+    content: A man in black suddenly talked to you, revealing his presence. His voice
       was low and deep as hell
-  - speaker: Unknow
-    content: And if you want to ask, no, it' s not me who killed him.
+  - speaker: ???
+    content: And if you want to ask, no, it's not me who killed him.
   - speaker: You
     content: ......who are you?
-  - speaker: Unknow
+  - speaker: ???
     content: You know the caves over there?
   - speaker: 
     content: He pointed north.
   - speaker: You
     content: Yeah.
-  - speaker: Unknow
-    content: There is a settlement.I am the leader.
+  - speaker: ???
+    content: There is a settlement. I am the leader.
   - speaker: 
     content: ......not you, then who's the killer?
-  - speaker: Leader
-    content: I don't know......maybe someone in my place did this, or just an animal.
+  - speaker: The Leader
+    content: I don't know... maybe someone in my place did this, or just an animal.
   - speaker: 
     content: He hesitated. Perhaps he lied. You stared at his face, but could never
       see through the darkness.
-  - speaker: Leader
+  - speaker: The Leader
     content: Though it's still dark out, you should come to my place. We can talk
       about your friend's death there.
   - speaker: 

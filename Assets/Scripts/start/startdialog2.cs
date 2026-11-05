@@ -26,12 +26,12 @@ public class startdialog2 : MonoBehaviour
         
         if (SceneTransition.Instance != null)
         {
-            SceneTransition.Instance.LoadScene("map");
+            SceneTransition.Instance.LoadScene(SceneNames.Map);
         }
         else
         {
             // 如果没有过渡管理器，直接切换
-            SceneManager.LoadScene("map");
+            SceneManager.LoadScene(SceneNames.Map);
         }
     }
 }

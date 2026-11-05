@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWinMain
   lines:
-  - speaker: The little
+  - speaker: The Little
     content: "Hmph, you\u2019re actually strong! I admit it!"
   - speaker: 
     content: Though she lost to you, she is happily checking her cards.
-  - speaker: The little
+  - speaker: The Little
     content: Can we go again? One more time?
   - speaker: You
     content: Sorry, I have something to do.
-  - speaker: The little
+  - speaker: The Little
     content: Ugh, fine. You looking for the leader? Just go straight!

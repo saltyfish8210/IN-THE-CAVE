@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWinMain
   lines:
-  - speaker: The sorrowful
-    content: Have fun?
+  - speaker: The Sorrowful
+    content: Did you have fun?
   - speaker: 
     content: She's asking.
   - speaker: You
     content: Maybe.
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: Good.
   - speaker: 
     content: She seems happy.

@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleLose
   lines:
-  - speaker: The lost
+  - speaker: The Lost
     content: A fun game, right?

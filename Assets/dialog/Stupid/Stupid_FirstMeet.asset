@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: FirstMeet
   lines:
-  - speaker: The stupid
+  - speaker: 
     content: You found a person wearing a robe similar to the Leader's, blocking
       your way. He only stares at you and seems to have no intention of moving.
-  - speaker: The stupid
+  - speaker: The Stupid
     content: ...
   - speaker: You
     content: ...
-  - speaker: The stupid
+  - speaker: The Stupid
     content: ......
   - speaker: You
     content: ......
-  - speaker: The stupid
+  - speaker: The Stupid
     content: .........
   - speaker: You
     content: .........
@@ -34,24 +34,24 @@ MonoBehaviour:
   - speaker: 
     content: Finally, he was no longer fixed on you, his eyes having shifted to the
       darkness of the cave at his side.
-  - speaker: The stupid
+  - speaker: The Stupid
     content: I saaaaaaaaaw that.
   - speaker: 
-    content: "He dragged out the word \u201Csaw\u201D, like an idiot. He is an idoit."
+    content: "He dragged out the word \u201Csaw\u201D, like an idiot. He is an idiot."
   - speaker: You
     content: What?
   - speaker: 
     content: He turned back to face you again.
-  - speaker: The stupid
+  - speaker: The Stupid
     content: I saaaaaaaaaaaaaaaw that.
-  - speaker: The stupid
+  - speaker: The Stupid
     content: The leader just gave you a starter deck, riiiight? I saaaaaw that. That
       means you're a newbie, riiiight? I knew it. Never try to cheat me.
   - speaker: You
     content: ......
-  - speaker: The stupid
+  - speaker: The Stupid
     content: Duel.
   - speaker: You
     content: ......
-  - speaker: The stupid
+  - speaker: The Stupid
     content: Duel.

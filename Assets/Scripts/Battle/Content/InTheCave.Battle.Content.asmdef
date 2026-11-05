@@ -1,0 +1,16 @@
+{
+    "name": "InTheCave.Battle.Content",
+    "rootNamespace": "InTheCave.Battle.Content",
+    "references": [
+        "InTheCave.Battle.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

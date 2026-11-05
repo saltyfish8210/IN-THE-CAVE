@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWinMain
   lines:
-  - speaker: The lost
+  - speaker: The Lost
     content: Yaaa, thought I would win easily.
-  - speaker: The lost
+  - speaker: The Lost
     content: "Fine, you own my life now. What\u2019s your command, sir?"
   - speaker: You
     content: Go back to your cave.
-  - speaker: The lost
+  - speaker: The Lost
     content: No.
   - speaker: 
     content: He just keeps smiling.

@@ -14,27 +14,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: FirstMeet
   lines:
-  - speaker: The lost
+  - speaker: The Lost
     content: Heeey there... How's today going?
   - speaker: 
     content: "The man greeting you has a sleepy look, propped against a nearby stone
       column and casually blocking your path\u2014simply with his long legs."
-  - speaker: The lost
+  - speaker: The Lost
     content: Hah, bad question. Today might have just begun, right? Living here...
       it makes me dizzy.
   - speaker: 
     content: His eyes roll...... and fix on you.
-  - speaker: The lost
+  - speaker: The Lost
     content: But seems like a long one already for you.
   - speaker: You
     content: I'm fine.
-  - speaker: The lost
+  - speaker: The Lost
     content: "Ohhh, don\u2019t be so cold. You wanna pass? Well, of course you wouldn\u2019t
       ask me to go back into that cave behind me, not in times like these. I\u2019d
       be lost in there for good."
   - speaker: You
     content: Perhaps you could move your legs.
-  - speaker: The lost
+  - speaker: The Lost
     content: Aaaaaall right...
   - speaker: 
     content: He unfolded himself from his lean against the stone column and turned

@@ -102,17 +102,19 @@ public class PopupNotice : MonoBehaviour
             canvasGroup.interactable = true;
         }
 
+        float duration = Mathf.Max(moveDuration, fadeDuration);
         float t = 0f;
-        while (t < moveDuration)
+        while (t < duration)
         {
             t += Time.unscaledDeltaTime;
-            float k = Mathf.Clamp01(t / Mathf.Max(0.0001f, moveDuration));
-            float eased = Smooth01(k);
+            float moveK = Mathf.Clamp01(t / Mathf.Max(0.0001f, moveDuration));
+            float fadeK = Mathf.Clamp01(t / Mathf.Max(0.0001f, fadeDuration));
+            float eased = Smooth01(moveK);
 
             if (panel != null)
                 panel.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, eased);
             if (canvasGroup != null)
-                canvasGroup.alpha = Mathf.Lerp(0f, 1f, k);
+                canvasGroup.alpha = Mathf.Lerp(0f, 1f, fadeK);
 
             yield return null;
         }
@@ -151,17 +153,19 @@ public class PopupNotice : MonoBehaviour
         Vector2 startPos = Vector2.zero;
         Vector2 targetPos = startPos + hiddenOffset;
 
+        float duration = Mathf.Max(moveDuration, fadeDuration);
         float t = 0f;
-        while (t < moveDuration)
+        while (t < duration)
         {
             t += Time.unscaledDeltaTime;
-            float k = Mathf.Clamp01(t / Mathf.Max(0.0001f, moveDuration));
-            float eased = Smooth01(k);
+            float moveK = Mathf.Clamp01(t / Mathf.Max(0.0001f, moveDuration));
+            float fadeK = Mathf.Clamp01(t / Mathf.Max(0.0001f, fadeDuration));
+            float eased = Smooth01(moveK);
 
             if (panel != null)
                 panel.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, eased);
             if (canvasGroup != null)
-                canvasGroup.alpha = Mathf.Lerp(1f, 0f, k);
+                canvasGroup.alpha = Mathf.Lerp(1f, 0f, fadeK);
 
             yield return null;
         }

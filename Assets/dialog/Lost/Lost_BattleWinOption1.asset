@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option1
   lines:
-  - speaker: The lost
+  - speaker: The Lost
     content: "Na, na, na\u2014you've got no idea what's really in there."
-  - speaker: The lost
+  - speaker: The Lost
     content: "Walls, turns, dead ends, all that\u2026 and the dark. One man in, ten
       years lost."
   - speaker: You
     content: How old are you?
-  - speaker: The lost
+  - speaker: The Lost
     content: One hundred seven.
   - speaker: You
     content: That's pretty long.
-  - speaker: The lost
+  - speaker: The Lost
     content: Right? And being in there... it ends up feeling like there's no way
       out. Not that being out here is any better...
   - speaker: 

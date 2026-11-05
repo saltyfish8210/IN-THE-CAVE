@@ -14,34 +14,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: FirstMeet
   lines:
-  - speaker: The llittle
+  - speaker: The Little
     content: "Hey!Hey!!! \u2014\u2014 Stop!!!!!!!!!!!"
   - speaker: 
     content: You hear a really loud greeting...... from below.
   - speaker: 
     content: "So you look down \u2014\u2014 a little girl."
   - speaker: 
-    content: And she' s angy.
-  - speaker: The little
+    content: And she's angry.
+  - speaker: The Little
     content: How come everyone's always playing this trick on me? Am I really so
       so small? They gave me this itty-bitty cave to live in!
   - speaker: You
     content: Sorry.
-  - speaker: The little
+  - speaker: The Little
     content: "Okay, fine, I forgive you! I saw you take down that dummy \u2014\u2014
       he's, like, the lamest one of us Four Heavenly Kings!"
   - speaker: 
     content: She gives you a smile that was both cute and proud.
-  - speaker: The little
+  - speaker: The Little
     content: "Not bad at all\u2026 for a beginner. But let\u2019s see if you can
       handle someone who\u2019s actually strong, like me!"
   - speaker: You
     content: ......
-  - speaker: The little
+  - speaker: The Little
     content: ......
   - speaker: 
     content: You look down and she looks up.
   - speaker: You
     content: ......
-  - speaker: The little
+  - speaker: The Little
     content: ......

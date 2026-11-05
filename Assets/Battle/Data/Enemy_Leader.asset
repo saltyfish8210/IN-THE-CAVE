@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 226b421b1981dc0448f8bcb16c2bed2c, type: 3}
+  m_Name: Enemy_Leader
+  m_EditorClassIdentifier: 
+  enemyId: leader
+  displayName: The Leader
+  deck: 0000000000000000010000000800000002000000
+  playerDeck: 0000000000000000010000000200000009000000

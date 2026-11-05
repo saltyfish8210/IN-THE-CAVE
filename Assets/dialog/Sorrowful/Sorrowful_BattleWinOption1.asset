@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option1
   lines:
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: "It\u2019s been too long. We should have left\u2026 long before now."
   - speaker: You
     content: Then why?
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: We came here for hope.
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: "The Buddha fell. They\u2019ve given up hope. They prefer the cave now."
   - speaker: 
     content: She gazes up at the cave, as she always did.

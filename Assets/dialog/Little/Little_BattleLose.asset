@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleLose
   lines:
-  - speaker: The little
+  - speaker: The Little
     content: Now you have to look up to me!

@@ -15,11 +15,11 @@ MonoBehaviour:
   dialogId: FirstMeet
   lines:
   - speaker: 
-    content: The leader stands below the great Buddha.
-  - speaker: Leader
-    content: You finally here.
-  - speaker: Leader
-    content: You want ask me about your firend. But I guess you have already had
+    content: The Leader stands below the Great Buddha.
+  - speaker: The Leader
+    content: You're finally here.
+  - speaker: The Leader
+    content: You want to ask me about your friend. But I guess you have already had
       an answer.
-  - speaker: Leader
+  - speaker: The Leader
     content: Let's play cards first.

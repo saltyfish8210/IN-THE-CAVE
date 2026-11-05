@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWinMain
   lines:
-  - speaker: Leader
+  - speaker: The Leader
     content: You...... beat me.
-  - speaker: Leader
+  - speaker: The Leader
     content: "I\u2019ll tell you everything."
-  - speaker: Leader
+  - speaker: The Leader
     content: Ask.

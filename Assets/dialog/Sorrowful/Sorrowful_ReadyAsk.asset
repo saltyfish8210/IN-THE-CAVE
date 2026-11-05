@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: ReadyAsk
   lines:
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: I'll wait here.

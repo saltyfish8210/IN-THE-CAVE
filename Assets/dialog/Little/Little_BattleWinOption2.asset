@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option2
   lines:
-  - speaker: The little
+  - speaker: The Little
     content: Hey!

@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option2
   lines:
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: They fell.
-  - speaker: The sorrowful
-    content: Only one left. Where the leader be.
+  - speaker: The Sorrowful
+    content: Only one left. Where is the Leader?
   - speaker: 
-    content: She look at you.
-  - speaker: The sorrowful
+    content: She looks at you.
+  - speaker: The Sorrowful
     content: Maybe you can persuade him to leave. Before it's too late.

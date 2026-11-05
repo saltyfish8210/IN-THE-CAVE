@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option1
   lines:
-  - speaker: Leader
+  - speaker: The Leader
     content: We have no special history.
-  - speaker: Leader
+  - speaker: The Leader
     content: Like you guys, we came here for the legend, the savior, the enduring
       stone Buddhas... like the one behind me.
   - speaker: 
     content: "You sense him smile \u2014 a wry one."
-  - speaker: Leader
-    content: Many others fell. This one not.
-  - speaker: Leader
+  - speaker: The Leader
+    content: Many others fell. This one did not.
+  - speaker: The Leader
     content: That's all.

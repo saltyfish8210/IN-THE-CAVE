@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: ReadyAsk
   lines:
-  - speaker: The little
+  - speaker: The Little
     content: ...you don't wanna play with me?

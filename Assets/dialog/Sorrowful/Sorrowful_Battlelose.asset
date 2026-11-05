@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleLose
   lines:
-  - speaker: The sorrowful
+  - speaker: The Sorrowful
     content: I won... Would you consider playing again?
   - speaker: 
     content: It seems she's a little happy............ or not?

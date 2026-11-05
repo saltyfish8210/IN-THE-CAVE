@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dialogId: BattleWin_Option1
   lines:
-  - speaker: The stupid
-    content: You stupid? The Four Heavenlu Kings, the strongest four here, obvious.
+  - speaker: The Stupid
+    content: Are you stupid? The Four Heavenly Kings, the strongest four here, obvious.
   - speaker: You
     content: How many people here play these ...... cards?
-  - speaker: The stupid
+  - speaker: The Stupid
     content: Four.
   - speaker: You
     content: And that means?
-  - speaker: The stupid
+  - speaker: The Stupid
     content: I am the wea......
   - speaker: 
     content: He figures it out.

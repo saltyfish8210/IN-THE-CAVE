@@ -1,0 +1,26 @@
+{
+    "name": "InTheCave.Battle.Tests.EditMode",
+    "rootNamespace": "InTheCave.Battle.Tests",
+    "references": [
+        "InTheCave.Battle.Core",
+        "InTheCave.Battle.DeepSeek",
+        "InTheCave.Battle.Content",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -6,6 +6,13 @@ public class GameState : MonoBehaviour
 
     public StoryFlags story = new StoryFlags();
 
+    [HideInInspector] public BattleRequest battleRequest;
+
+    public void ClearBattleRequest()
+    {
+        battleRequest = null;
+    }
+
     void Awake()
     {
         // 单例
@@ -24,12 +31,17 @@ public class GameState : MonoBehaviour
 
     public void ResetStory()
     {
-        story.metVillageChief = false;
+        story.mapIntroPlayed = false;
+        if (story.metNpcIds == null) story.metNpcIds = new System.Collections.Generic.List<string>();
+        story.metNpcIds.Clear();
         story.readyForBattle = false;
         story.battleUnlocked = false;
 
         story.battleWon = false;
         story.battleLostOnce = false;
+        story.lastBattleNpcId = string.Empty;
+
+        battleRequest = null;
 
         Debug.Log("Story reset: new game started");
     }

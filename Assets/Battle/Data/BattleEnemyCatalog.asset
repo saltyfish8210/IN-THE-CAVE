@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17eda48d9eaa2c04d86ae1d42c78bab3, type: 3}
+  m_Name: BattleEnemyCatalog
+  m_EditorClassIdentifier: 
+  enemies:
+  - {fileID: 11400000, guid: b828a6c21b162cf44a970e8906e1fcbe, type: 2}
+  - {fileID: 11400000, guid: c6429e4469dd6a341a4fed954b175a44, type: 2}
+  - {fileID: 11400000, guid: 37c6b1b4217c6cd47b5ed02eac51f128, type: 2}
+  - {fileID: 11400000, guid: 18899b36517616a46b54902352ea65e0, type: 2}
+  - {fileID: 11400000, guid: 02426570588f18c4c901133e17d90988, type: 2}
