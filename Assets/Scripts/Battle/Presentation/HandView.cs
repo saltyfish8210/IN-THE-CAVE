@@ -23,6 +23,8 @@ public sealed class HandView
     private IReadOnlyList<CardKind> _enemyHand;
     private IReadOnlyList<int> _playerOrder;
     private IReadOnlyList<int> _enemyOrder;
+    private CardStrengthInput _playerStrength = new CardStrengthInput(0, 0, 5, 0);
+    private CardStrengthInput _enemyStrength = new CardStrengthInput(0, 0, 5, 0);
     private bool _playerInteractable = true;
 
     public HandView(
@@ -82,6 +84,19 @@ public sealed class HandView
         Render();
     }
 
+    public void SetStats(
+        BattleSide side,
+        int hope,
+        int faith,
+        int maxFaith,
+        int resolutePlays)
+    {
+        CardStrengthInput input = new CardStrengthInput(hope, faith, maxFaith, resolutePlays);
+        if (side == BattleSide.Player) _playerStrength = input;
+        else _enemyStrength = input;
+        Render();
+    }
+
     public void SetPlayerOrder(IReadOnlyList<int> order)
     {
         _playerOrder = order ?? IdentityOrder(_playerHand == null ? 0 : _playerHand.Count);
@@ -111,11 +126,15 @@ public sealed class HandView
         }
     }
 
-    public void ShowReveal(CardKind playerCard, CardKind enemyCard)
+    public void ShowReveal(
+        CardKind playerCard,
+        CardKind enemyCard,
+        int playerStrength,
+        int enemyStrength)
     {
-        _playerReveal.SetFaceUp(playerCard);
+        _playerReveal.SetFaceUpResolved(playerCard, playerStrength);
         _playerReveal.SetVisible(true);
-        _enemyReveal.SetFaceUp(enemyCard);
+        _enemyReveal.SetFaceUpResolved(enemyCard, enemyStrength);
         _enemyReveal.SetVisible(true);
     }
 
@@ -133,15 +152,16 @@ public sealed class HandView
 
     private void Render()
     {
-        RenderSide(_playerCards, _playerHand, _playerOrder, true);
-        RenderSide(_enemyCards, _enemyHand, _enemyOrder, false);
+        RenderSide(_playerCards, _playerHand, _playerOrder, true, _playerStrength);
+        RenderSide(_enemyCards, _enemyHand, _enemyOrder, false, _enemyStrength);
     }
 
     private void RenderSide(
         CardFaceView[] views,
         IReadOnlyList<CardKind> hand,
         IReadOnlyList<int> order,
-        bool playerSide)
+        bool playerSide,
+        CardStrengthInput strength)
     {
         for (int slot = 0; slot < views.Length; slot++)
         {
@@ -150,7 +170,7 @@ public sealed class HandView
             views[slot].SetVisible(hasCard);
             if (!hasCard) continue;
 
-            views[slot].SetFaceUp(hand[order[slot]]);
+            views[slot].SetFaceUp(hand[order[slot]], strength);
             views[slot].SetInteractable(playerSide && _playerInteractable);
         }
     }

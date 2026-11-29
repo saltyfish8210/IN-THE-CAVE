@@ -101,6 +101,8 @@ namespace InTheCave.Battle.Core
         public int PairNumber { get { return Math.Min(_nextPairIndex + 1, Config.HandSize); } }
         public BattleSideState Player { get; }
         public BattleSideState Enemy { get; }
+        public int PlayerResolutePlays { get { return _playerResolutePlays; } }
+        public int EnemyResolutePlays { get { return _enemyResolutePlays; } }
         public IReadOnlyList<BattleEvent> Log { get { return _readOnlyLog; } }
         public IReadOnlyList<PairResolution> ResolvedPairs { get { return _readOnlyPairs; } }
         public bool AreOrdersRevealed

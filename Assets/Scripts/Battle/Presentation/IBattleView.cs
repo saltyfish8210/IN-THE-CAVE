@@ -9,7 +9,13 @@ public interface IBattleView
     event Action InspectRequested;
     event Action ReturnToMapRequested;
 
-    void SetStats(BattleSide side, int hope, int faith, int maxHope, int maxFaith);
+    void SetStats(
+        BattleSide side,
+        int hope,
+        int faith,
+        int maxHope,
+        int maxFaith,
+        int resolutePlays);
     void SetRoundPair(int round, int pair, int pairs);
 
     void ShowOrderChoose(
@@ -26,7 +32,7 @@ public interface IBattleView
         IReadOnlyList<CardKind> playerHand,
         IReadOnlyList<CardKind> enemyHand);
 
-    void ShowPairResolution(PairResolution resolution);
+    void ShowPairResolution(PairResolution resolution, bool waitForClick);
     void ShowRoundEnd(int round);
     void ShowGameOver(
         BattleOutcome outcome,

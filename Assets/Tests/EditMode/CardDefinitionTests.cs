@@ -51,6 +51,32 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void CardStrengthPreview_IncludesDynamicEffects()
+        {
+            Assert.AreEqual(3, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.Person), 3, 5, 5, 0));
+            Assert.AreEqual(4, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.Child), 3, 5, 5, 0));
+            Assert.AreEqual(2, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.Statue), 5, 2, 5, 0));
+            Assert.AreEqual(5, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.GiantBuddha), 5, 4, 5, 0));
+            Assert.AreEqual(5, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.GiantBuddha), 5, 5, 5, 0));
+            Assert.AreEqual(2, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.Resolute), 5, 5, 5, 0));
+            Assert.AreEqual(4, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.Resolute), 5, 5, 5, 2));
+            Assert.AreEqual(1, CardStrengthPreview.Evaluate(
+                CardCatalog.Default.Get(CardKind.Corpse), 5, 5, 5, 0));
+
+            StringAssert.Contains("current FAITH + 2", CardStrengthPreview.Describe(
+                CardCatalog.Default.Get(CardKind.GiantBuddha)));
+            StringAssert.Contains("2 + 1 per previous play", CardStrengthPreview.Describe(
+                CardCatalog.Default.Get(CardKind.Resolute)));
+        }
+
+        [Test]
         public void Child_StrengthIsHopePlusOne_AndLosesToCorpse()
         {
             CardDefinition child = CardCatalog.Default.Get(CardKind.Child);

@@ -45,13 +45,23 @@ public sealed class BattleView : IBattleView
         return view;
     }
 
-    public void SetStats(BattleSide side, int hope, int faith, int maxHope, int maxFaith)
+    public void SetStats(
+        BattleSide side,
+        int hope,
+        int faith,
+        int maxHope,
+        int maxFaith,
+        int resolutePlays)
     {
         TMPro.TMP_Text target = side == BattleSide.Player
             ? _widgets.PlayerStats
             : _widgets.EnemyStats;
         target.text = "HOPE " + hope + "/" + maxHope
                       + "     FAITH " + faith + "/" + maxFaith;
+        if (_hand != null)
+        {
+            _hand.SetStats(side, hope, faith, maxFaith, resolutePlays);
+        }
     }
 
     public void SetRoundPair(int round, int pair, int pairs)
@@ -125,11 +135,20 @@ public sealed class BattleView : IBattleView
         _widgets.Message.text = "Both orders are locked — resolving pairs...";
     }
 
-    public void ShowPairResolution(PairResolution resolution)
+    public void ShowPairResolution(PairResolution resolution, bool waitForClick)
     {
         _mode = Mode.Resolving;
-        _hand.ShowReveal(resolution.PlayerCard, resolution.EnemyCard);
-        _widgets.Message.text = FormatPairMessage(resolution);
+        _hand.ShowReveal(
+            resolution.PlayerCard,
+            resolution.EnemyCard,
+            resolution.PlayerStrength,
+            resolution.EnemyStrength);
+        string message = FormatPairMessage(resolution);
+        if (waitForClick)
+        {
+            message += "\nClick left mouse to continue.";
+        }
+        _widgets.Message.text = message;
     }
 
     public void ShowRoundEnd(int round)

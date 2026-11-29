@@ -239,8 +239,17 @@ public sealed class BattleFlowController : MonoBehaviour
         {
             PairResolution pair = _engine.ResolveNextPair();
             UpdateStats();
-            _view.ShowPairResolution(pair);
+            _view.ShowPairResolution(pair, !_autoPlay);
             _view.SetRoundPair(_engine.RoundNumber, pair.PairNumber, _engine.Config.HandSize);
+
+            if (_autoPlay)
+            {
+                yield return new WaitForSecondsRealtime(PairRevealDelaySeconds);
+            }
+            else
+            {
+                yield return WaitForLeftClick();
+            }
 
             if (_engine.Phase == BattlePhase.BattleEnded)
             {
@@ -262,12 +271,18 @@ public sealed class BattleFlowController : MonoBehaviour
                 }
                 yield break;
             }
-
-            yield return new WaitForSecondsRealtime(PairRevealDelaySeconds);
         }
 
         _resolving = false;
         _pairRoutine = null;
+    }
+
+    private static IEnumerator WaitForLeftClick()
+    {
+        while (!Input.GetMouseButtonDown(0))
+        {
+            yield return null;
+        }
     }
 
     private void OnContinueRequested()
@@ -350,10 +365,12 @@ public sealed class BattleFlowController : MonoBehaviour
     {
         _view.SetStats(
             BattleSide.Player, _engine.Player.Hope, _engine.Player.Faith,
-            _engine.Config.MaxHope, _engine.Config.MaxFaith);
+            _engine.Config.MaxHope, _engine.Config.MaxFaith,
+            _engine.PlayerResolutePlays);
         _view.SetStats(
             BattleSide.Enemy, _engine.Enemy.Hope, _engine.Enemy.Faith,
-            _engine.Config.MaxHope, _engine.Config.MaxFaith);
+            _engine.Config.MaxHope, _engine.Config.MaxFaith,
+            _engine.EnemyResolutePlays);
         _view.SetRoundPair(
             _engine.RoundNumber, _engine.PairNumber, _engine.Config.HandSize);
     }

@@ -3,6 +3,23 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>卡面强度计算所需的当前环境。</summary>
+public readonly struct CardStrengthInput
+{
+    public CardStrengthInput(int hope, int faith, int maxFaith, int resolutePlays)
+    {
+        Hope = hope;
+        Faith = faith;
+        MaxFaith = maxFaith;
+        ResolutePlays = resolutePlays;
+    }
+
+    public int Hope { get; }
+    public int Faith { get; }
+    public int MaxFaith { get; }
+    public int ResolutePlays { get; }
+}
+
 /// <summary>
 /// 纯色卡面：颜色/短描述来自 CardVisualCatalog，卡名来自 BattleText。
 /// SetVisible 是唯一的激活入口；SetFaceUp/SetFaceDown 只改视觉。
@@ -15,6 +32,7 @@ public sealed class CardFaceView
     private readonly Image _background;
     private readonly Image _outline;
     private readonly TMP_Text _label;
+    private readonly TMP_Text _strength;
     private readonly TMP_Text _description;
     private readonly CardCatalog _cards;
     private readonly CardVisualCatalog _visuals;
@@ -64,6 +82,28 @@ public sealed class CardFaceView
             new Vector2(0f, size.y * 0.12f),
             TextAlignmentOptions.Center);
 
+        Image strengthBadge = BattleUiFactory.CreateImage(
+            root.transform,
+            "StrengthBadge",
+            new Color(0f, 0f, 0f, 0.55f),
+            new Vector2(64f, 34f),
+            Vector2.zero);
+        RectTransform badgeRect = strengthBadge.rectTransform;
+        badgeRect.anchorMin = new Vector2(1f, 1f);
+        badgeRect.anchorMax = new Vector2(1f, 1f);
+        badgeRect.pivot = new Vector2(1f, 1f);
+        badgeRect.anchoredPosition = new Vector2(-6f, -6f);
+
+        _strength = BattleUiFactory.CreateText(
+            strengthBadge.transform,
+            "Strength",
+            string.Empty,
+            22,
+            Color.white,
+            new Vector2(64f, 34f),
+            Vector2.zero,
+            TextAlignmentOptions.Center);
+
         _description = BattleUiFactory.CreateText(
             root.transform,
             "Description",
@@ -81,25 +121,42 @@ public sealed class CardFaceView
     public GameObject Root { get; private set; }
     public Button Button { get; private set; }
 
-    public void SetFaceUp(CardKind kind)
+    public void SetFaceUp(CardKind kind, CardStrengthInput input)
     {
-        CardVisualStyle style = _visuals.Get(kind);
-        _background.color = style.Background;
+        CardDefinition definition = ApplyFace(kind);
+        int strength = CardStrengthPreview.Evaluate(
+            definition, input.Hope, input.Faith, input.MaxFaith, input.ResolutePlays);
+        _strength.text = "<size=12>STR</size> " + strength;
+    }
 
-        CardDefinition definition = _cards.Get(kind);
-        _label.text = definition.DisplayName;
-        _description.text = "STR: " + definition.StrengthDescription
-                            + "\nEFFECT: "
-                            + (string.IsNullOrEmpty(definition.EffectDescription)
-                                ? "none"
-                                : definition.EffectDescription);
+    /// <summary>揭示已结算的一对时，直接显示本对实际使用的强度。</summary>
+    public void SetFaceUpResolved(CardKind kind, int strength)
+    {
+        ApplyFace(kind);
+        _strength.text = "<size=12>STR</size> " + strength;
     }
 
     public void SetFaceDown()
     {
         _background.color = _visuals.Back.Background;
         _label.text = "?";
+        _strength.text = string.Empty;
         _description.text = string.Empty;
+    }
+
+    private CardDefinition ApplyFace(CardKind kind)
+    {
+        CardVisualStyle style = _visuals.Get(kind);
+        _background.color = style.Background;
+
+        CardDefinition definition = _cards.Get(kind);
+        _label.text = definition.DisplayName;
+        _description.text = "STR = " + CardStrengthPreview.Describe(definition)
+                            + "\nEFFECT: "
+                            + (string.IsNullOrEmpty(definition.EffectDescription)
+                                ? "none"
+                                : definition.EffectDescription);
+        return definition;
     }
 
     public void SetVisible(bool visible)
