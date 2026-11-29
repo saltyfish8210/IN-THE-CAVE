@@ -1,3 +1,4 @@
+using InTheCave.Battle.Core;
 using UnityEngine;
 
 public class GameState : MonoBehaviour
@@ -39,6 +40,7 @@ public class GameState : MonoBehaviour
 
         story.battleWon = false;
         story.battleLostOnce = false;
+        story.lastBattleOutcome = BattleOutcome.None;
         story.lastBattleNpcId = string.Empty;
 
         battleRequest = null;

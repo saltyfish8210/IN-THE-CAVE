@@ -8,56 +8,50 @@ namespace InTheCave.Battle.Tests
     public class BattleCatalogValidatorTests
     {
         [Test]
-        public void DefaultCatalogs_HaveNoIssues()
+        public void DefaultCatalogAndRegistry_AreValid()
         {
-            IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-                CardCatalog.Default,
-                CardEffectCatalog.Default,
-                BattleRuleCatalog.Default);
-
-            Assert.IsEmpty(issues);
+            Assert.IsEmpty(BattleCatalogValidator.Validate(
+                CardCatalog.Default, CardEffectRegistry.Default));
         }
 
         [Test]
-        public void MissingCardDefinition_IsReported()
+        public void MissingCardKind_IsReported()
         {
-            List<CardDefinition> definitions = CardCatalog.Default.All
-                .Where(definition => definition.Kind != CardKind.Person)
+            List<CardDefinition> definitions = CardDefinitionDefaults.CreateAll()
+                .Where(d => d.Kind != CardKind.Cave)
                 .ToList();
-            CardCatalog cards = new CardCatalog(definitions);
+            CardCatalog catalog = new CardCatalog(definitions);
 
             IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-                cards,
-                CardEffectCatalog.Default,
-                BattleRuleCatalog.Default);
+                catalog, CardEffectRegistry.Default);
 
-            Assert.IsTrue(issues.Contains("Missing card definition: Person."));
+            StringAssert.Contains("Cave", string.Join(" ", issues));
         }
 
         [Test]
-        public void MissingRuleDescription_IsReported()
+        public void UnregisteredEffect_IsReported()
         {
-            BattleRuleCatalog emptyRules = new BattleRuleCatalog(
-                new Dictionary<string, string>());
+            List<CardDefinition> definitions = CardDefinitionDefaults.CreateAll()
+                .Select(d => d.Kind == CardKind.Person
+                    ? new CardDefinition(
+                        CardKind.Person, "MORTAL",
+                        CardStrengthSource.CurrentHope, 0,
+                        (CardEffectKind)99, 0,
+                        false, false, "invalid")
+                    : d)
+                .ToList();
 
             IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-                CardCatalog.Default,
-                CardEffectCatalog.Default,
-                emptyRules);
+                new CardCatalog(definitions), CardEffectRegistry.Default);
 
-            Assert.IsTrue(issues.Any(issue => issue.StartsWith("Missing rule description:")));
+            StringAssert.Contains("unregistered effect", string.Join(" ", issues));
         }
 
         [Test]
-        public void NullCatalog_IsReported()
+        public void NullInputs_AreReported()
         {
-            IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-                null,
-                CardEffectCatalog.Default,
-                BattleRuleCatalog.Default);
-
-            Assert.AreEqual(1, issues.Count);
-            StringAssert.Contains("CardCatalog is null", issues[0]);
+            Assert.IsNotEmpty(BattleCatalogValidator.Validate(null, CardEffectRegistry.Default));
+            Assert.IsNotEmpty(BattleCatalogValidator.Validate(CardCatalog.Default, null));
         }
     }
 }

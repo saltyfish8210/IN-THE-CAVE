@@ -2,20 +2,19 @@ using System.Collections.Generic;
 
 namespace InTheCave.Battle.Core
 {
-    /// <summary>牌库查看界面所需的数据快照。</summary>
+    /// <summary>牌库查看界面所需的数据快照（双方手牌公开）。</summary>
     public sealed class DeckInspectionInfo
     {
         public CardCatalog Cards;
+        public BattleConfig Config;
         public string EnemyName;
+        public int RoundNumber;
         public IReadOnlyList<CardKind> PlayerDeck;
         public IReadOnlyList<CardKind> EnemyDeck;
-        public IReadOnlyList<CardKind> PlayerPlayed;
-        public IReadOnlyList<CardKind> EnemyPlayed;
-        public IReadOnlyList<CardKind> PlayerDiscards;
-        public IReadOnlyList<CardKind> EnemyDiscards;
-        public int PlayerHandCount;
-        public int EnemyHandCount;
-        public int PlayerDrawCount;
-        public int EnemyDrawCount;
+        public IReadOnlyList<CardKind> PlayerHand;
+        public IReadOnlyList<CardKind> EnemyHand;
+        public IReadOnlyList<CardKind> PlayerUnused;
+        public IReadOnlyList<CardKind> EnemyUnused;
+        public IReadOnlyList<PairResolution> Pairs;
     }
 }

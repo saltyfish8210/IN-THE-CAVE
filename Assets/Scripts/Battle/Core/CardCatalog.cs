@@ -5,8 +5,7 @@ using System.Collections.ObjectModel;
 namespace InTheCave.Battle.Core
 {
     /// <summary>
-    /// 卡牌元数据目录。新增卡牌在这里注册；引擎/管线不感知具体牌种。
-    /// 可注入自定义目录用于测试或未来的数据加载器。
+    /// 卡牌元数据目录。新增卡牌时注册 CardDefinition；默认定义来自 CardDefinitionDefaults。
     /// </summary>
     public sealed class CardCatalog
     {
@@ -60,19 +59,7 @@ namespace InTheCave.Battle.Core
 
         private static CardCatalog CreateDefault()
         {
-            return new CardCatalog(new[]
-            {
-                new CardDefinition(CardKind.Person, "MORTAL", new CardAiProfile(CardAiRole.Aggressive)),
-                new CardDefinition(CardKind.Statue, "STATUE", new CardAiProfile(CardAiRole.Safe)),
-                new CardDefinition(CardKind.Corpse, "CORPSE", new CardAiProfile(CardAiRole.CounterPerson)),
-                new CardDefinition(CardKind.Fool, "FOOL", new CardAiProfile(CardAiRole.Bad)),
-                new CardDefinition(CardKind.Child, "CHILD", new CardAiProfile(CardAiRole.Disruptor)),
-                new CardDefinition(CardKind.Darkness, "DARKNESS", new CardAiProfile(CardAiRole.Disruptor)),
-                new CardDefinition(CardKind.HeadlessBuddha, "BUDDHA HEAD", new CardAiProfile(CardAiRole.CounterPerson)),
-                new CardDefinition(CardKind.Silence, "PEACE", new CardAiProfile(CardAiRole.Safe)),
-                new CardDefinition(CardKind.GiantBuddha, "GIANT BUDDHA", new CardAiProfile(CardAiRole.Safe)),
-                new CardDefinition(CardKind.Resolute, "RESOLUTE", new CardAiProfile(CardAiRole.Safe))
-            });
+            return new CardCatalog(CardDefinitionDefaults.CreateAll());
         }
     }
 }

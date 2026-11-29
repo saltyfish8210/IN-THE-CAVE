@@ -5,8 +5,8 @@ using System.Collections.ObjectModel;
 namespace InTheCave.Battle.Core
 {
     /// <summary>
-    /// 新战斗的规则引擎：发牌、出牌、结算、下一局。
-    /// 纯 C#，不依赖 UnityEngine，随机全部走 BattleRng。
+    /// 新战斗引擎：每局发 3 张、双方手牌公开、秘密锁定顺序、逐对结算。
+    /// 纯 C#，不依赖 UnityEngine。
     /// </summary>
     public sealed class BattleEngine
     {
@@ -15,9 +15,15 @@ namespace InTheCave.Battle.Core
         private readonly BattleRng _playerRng;
         private readonly BattleRng _enemyRng;
         private readonly BattleDealer _dealer;
-        private readonly BattleTurnResolver _turnResolver;
+        private readonly CardEffectRegistry _effects;
         private readonly List<BattleEvent> _log = new List<BattleEvent>();
         private readonly ReadOnlyCollection<BattleEvent> _readOnlyLog;
+        private readonly List<PairResolution> _pairs = new List<PairResolution>();
+        private readonly ReadOnlyCollection<PairResolution> _readOnlyPairs;
+
+        private int _nextPairIndex;
+        private int _playerResolutePlays;
+        private int _enemyResolutePlays;
 
         public BattleEngine(
             BattleConfig config,
@@ -25,9 +31,9 @@ namespace InTheCave.Battle.Core
             IEnumerable<CardKind> playerDeck,
             IEnumerable<CardKind> enemyDeck,
             string enemyDisplayName = null,
-            CardCatalog cards = null)
-            : this(config, seed, playerDeck, enemyDeck,
-                   CardEffectCatalog.Default, null, enemyDisplayName, cards)
+            CardCatalog cards = null,
+            CardEffectRegistry effects = null)
+            : this(config, seed, playerDeck, enemyDeck, effects, null, enemyDisplayName, cards)
         {
         }
 
@@ -36,7 +42,7 @@ namespace InTheCave.Battle.Core
             int seed,
             IEnumerable<CardKind> playerDeck,
             IEnumerable<CardKind> enemyDeck,
-            CardEffectCatalog effects,
+            CardEffectRegistry effects,
             BattleDealer dealer,
             string enemyDisplayName = null,
             CardCatalog cards = null)
@@ -48,27 +54,29 @@ namespace InTheCave.Battle.Core
             Seed = seed;
             EnemyDisplayName = enemyDisplayName ?? string.Empty;
             Cards = cards ?? CardCatalog.Default;
+            _effects = effects ?? CardEffectRegistry.Default;
 
             _playerDeckTemplate = new List<CardKind>(playerDeck).AsReadOnly();
             _enemyDeckTemplate = new List<CardKind>(enemyDeck).AsReadOnly();
 
-            if (_playerDeckTemplate.Count < Config.MinDeckSize)
+            if (_playerDeckTemplate.Count != Config.DeckSize)
             {
                 throw new ArgumentException(
-                    "Player deck must contain at least " + Config.MinDeckSize + " cards.", nameof(playerDeck));
+                    "Player deck must contain exactly " + Config.DeckSize + " cards.",
+                    nameof(playerDeck));
             }
-            if (_enemyDeckTemplate.Count < Config.MinDeckSize)
+            if (_enemyDeckTemplate.Count != Config.DeckSize)
             {
                 throw new ArgumentException(
-                    "Enemy deck must contain at least " + Config.MinDeckSize + " cards.", nameof(enemyDeck));
+                    "Enemy deck must contain exactly " + Config.DeckSize + " cards.",
+                    nameof(enemyDeck));
             }
 
             _playerRng = BattleRng.Derive(seed, 1);
             _enemyRng = BattleRng.Derive(seed, 2);
             _readOnlyLog = _log.AsReadOnly();
+            _readOnlyPairs = _pairs.AsReadOnly();
             _dealer = dealer ?? new BattleDealer(Config);
-            _turnResolver = new BattleTurnResolver(
-                effects ?? CardEffectCatalog.Default, Config, Cards, EnemyDisplayName);
 
             Player = new BattleSideState(BattleSide.Player)
             {
@@ -82,21 +90,23 @@ namespace InTheCave.Battle.Core
             };
         }
 
-        public BattleConfig Config { get; private set; }
-        public int Seed { get; private set; }
-
-        /// <summary>日志中显示给玩家的敌人名字；为空时回退成 "Enemy"。</summary>
-        public string EnemyDisplayName { get; private set; }
-
-        /// <summary>本场战斗使用的卡牌目录（名字/AI 角色）；默认是代码内置目录。</summary>
-        public CardCatalog Cards { get; private set; }
+        public BattleConfig Config { get; }
+        public int Seed { get; }
+        public string EnemyDisplayName { get; }
+        public CardCatalog Cards { get; }
+        public CardEffectRegistry Effects { get { return _effects; } }
         public BattlePhase Phase { get; private set; }
         public BattleOutcome Outcome { get; private set; }
         public int RoundNumber { get; private set; }
-        public int TurnNumber { get; private set; }
-        public BattleSideState Player { get; private set; }
-        public BattleSideState Enemy { get; private set; }
+        public int PairNumber { get { return Math.Min(_nextPairIndex + 1, Config.HandSize); } }
+        public BattleSideState Player { get; }
+        public BattleSideState Enemy { get; }
         public IReadOnlyList<BattleEvent> Log { get { return _readOnlyLog; } }
+        public IReadOnlyList<PairResolution> ResolvedPairs { get { return _readOnlyPairs; } }
+        public bool AreOrdersRevealed
+        {
+            get { return Player.HasLockedOrder && Enemy.HasLockedOrder; }
+        }
 
         public event Action<BattleEvent> EventRaised;
 
@@ -109,122 +119,139 @@ namespace InTheCave.Battle.Core
 
             Outcome = BattleOutcome.None;
             RoundNumber = 1;
+            _playerResolutePlays = 0;
+            _enemyResolutePlays = 0;
             Raise(new BattleEvent(
                 BattleEventType.BattleStarted,
                 round: RoundNumber,
                 message: "Battle started (seed " + Seed + ")."));
-
             BeginRound();
         }
 
-        public bool CanCommitCard(BattleSide side, int handIndex)
+        public bool CanLockOrder(BattleSide side)
         {
             BattleSideState state = GetSideState(side);
-            return Phase == BattlePhase.TurnChoose
-                   && !state.PendingCard.HasValue
-                   && handIndex >= 0
-                   && handIndex < state.HandList.Count;
+            return Phase == BattlePhase.OrderChoose
+                   && state.HandCount > 0
+                   && !state.HasLockedOrder;
         }
 
-        /// <summary>
-        /// 原子提交双方出牌：先校验两张牌，再按玩家→敌人顺序提交，保持 CardCommitted 日志顺序。
-        /// 任一校验失败则不产生任何状态变更。
-        /// </summary>
-        public bool TryCommitBoth(int playerHandIndex, int enemyHandIndex)
+        public bool TryLockOrder(BattleSide side, IReadOnlyList<int> order)
         {
-            if (!CanCommitCard(BattleSide.Player, playerHandIndex)
-                || !CanCommitCard(BattleSide.Enemy, enemyHandIndex))
+            if (!CanLockOrder(side))
             {
                 return false;
             }
 
-            return CommitCard(BattleSide.Player, playerHandIndex)
-                   && CommitCard(BattleSide.Enemy, enemyHandIndex);
-        }
-
-        public bool CommitCard(BattleSide side, int handIndex)
-        {
             BattleSideState state = GetSideState(side);
-            if (Phase != BattlePhase.TurnChoose || state.PendingCard.HasValue)
-            {
-                return false;
-            }
-            if (handIndex < 0 || handIndex >= state.HandList.Count)
+            if (!BattleOrder.IsValid(order, state.HandCount))
             {
                 return false;
             }
 
-            CardKind card = state.HandList[handIndex];
-            state.HandList.RemoveAt(handIndex);
-            state.PendingCard = card;
+            state.SetOrder(order is int[] array ? (int[])array.Clone() : ToArray(order));
 
             Raise(new BattleEvent(
-                BattleEventType.CardCommitted,
+                BattleEventType.OrderLocked,
                 side == BattleSide.Player ? BattleEventVisibility.PlayerOnly : BattleEventVisibility.EnemyOnly,
                 RoundNumber,
-                TurnNumber,
+                1,
                 side,
-                card));
+                message: BattleText.SideName(side, EnemyDisplayName) + " locked an order."));
 
-            if (Player.PendingCard.HasValue && Enemy.PendingCard.HasValue)
+            if (Player.HasLockedOrder && Enemy.HasLockedOrder)
             {
-                SetPhase(BattlePhase.TurnReveal);
+                SetPhase(BattlePhase.OrdersRevealed);
+                Raise(new BattleEvent(
+                    BattleEventType.OrdersRevealed,
+                    BattleEventVisibility.Public,
+                    RoundNumber,
+                    1,
+                    message: "Both orders are locked. You: " + OrderText(BattleSide.Player)
+                             + " | " + EnemyLabel + ": " + OrderText(BattleSide.Enemy) + "."));
             }
 
             return true;
         }
 
-        public TurnResult ResolveTurn()
+        public IReadOnlyList<int> GetRevealedOrder(BattleSide side)
         {
-            if (Phase != BattlePhase.TurnReveal ||
-                !Player.PendingCard.HasValue || !Enemy.PendingCard.HasValue)
+            if (!AreOrdersRevealed)
             {
-                throw new InvalidOperationException("ResolveTurn requires both sides to have committed a card.");
+                return null;
             }
-
-            CardKind playerOriginal = Player.PendingCard.Value;
-            CardKind enemyOriginal = Enemy.PendingCard.Value;
-
-            TurnOutcome outcome = _turnResolver.Resolve(
-                playerOriginal,
-                enemyOriginal,
-                Player,
-                Enemy,
-                _playerRng,
-                _enemyRng,
-                RoundNumber,
-                TurnNumber);
-
-            foreach (BattleEvent battleEvent in outcome.Events)
-            {
-                Raise(battleEvent);
-            }
-
-            Player.PlayedList.Add(outcome.PlayerCard);
-            Enemy.PlayedList.Add(outcome.EnemyCard);
-            Player.PendingCard = null;
-            Enemy.PendingCard = null;
-
-            Outcome = DetermineOutcome();
-            SetPhase(BattlePhase.TurnResolved);
-
-            Raise(new BattleEvent(
-                BattleEventType.TurnResolved,
-                BattleEventVisibility.Public,
-                RoundNumber,
-                TurnNumber,
-                outcome: Outcome));
-
-            return new TurnResult(outcome.PlayerCard, outcome.EnemyCard);
+            return BattleOrder.Copy(GetSideState(side).OrderIndices);
         }
 
-        public void Continue()
+        public bool CanResolveNextPair
         {
-            if (Phase != BattlePhase.TurnResolved)
+            get
             {
-                return;
+                return (Phase == BattlePhase.OrdersRevealed || Phase == BattlePhase.PairResolved)
+                       && Outcome == BattleOutcome.None
+                       && AreOrdersRevealed
+                       && _nextPairIndex < Config.HandSize;
+            }
+        }
+
+        public bool CanBeginNextRound
+        {
+            get { return Phase == BattlePhase.RoundEnd && Outcome == BattleOutcome.None; }
+        }
+
+        public PairResolution ResolveNextPair()
+        {
+            if (!CanResolveNextPair)
+            {
+                throw new InvalidOperationException(
+                    "ResolveNextPair requires locked orders, an active battle, and remaining pairs.");
             }
 
+            int pairNumber = _nextPairIndex + 1;
+            BattleSideState player = Player;
+            BattleSideState enemy = Enemy;
+            CardKind playerCard = player.CardForPair(_nextPairIndex);
+            CardKind enemyCard = enemy.CardForPair(_nextPairIndex);
+
+            PairResolution resolution = PairResolutionRules.Resolve(
+                pairNumber,
+                playerCard,
+                enemyCard,
+                player.Hope,
+                player.Faith,
+                enemy.Hope,
+                enemy.Faith,
+                _playerResolutePlays,
+                _enemyResolutePlays,
+                Config,
+                Cards,
+                _effects);
+
+            if (playerCard == CardKind.Resolute) _playerResolutePlays++;
+            if (enemyCard == CardKind.Resolute) _enemyResolutePlays++;
+
+            player.Hope = resolution.PlayerHopeAfter;
+            player.Faith = resolution.PlayerFaithAfter;
+            enemy.Hope = resolution.EnemyHopeAfter;
+            enemy.Faith = resolution.EnemyFaithAfter;
+
+            _pairs.Add(resolution);
+            _nextPairIndex++;
+
+            Raise(new BattleEvent(
+                BattleEventType.PairResolved,
+                BattleEventVisibility.Public,
+                RoundNumber,
+                pairNumber,
+                BattleSide.Player,
+                playerCard,
+                enemyCard,
+                message: PairResolutionFormatter.Format(
+                    resolution, Cards, Config, EnemyDisplayName)));
+
+            RaiseResourceEvents(resolution, pairNumber);
+
+            Outcome = BattleOutcomeRules.Determine(player.Hope, enemy.Hope);
             if (Outcome != BattleOutcome.None)
             {
                 SetPhase(BattlePhase.BattleEnded);
@@ -232,97 +259,32 @@ namespace InTheCave.Battle.Core
                     BattleEventType.BattleEnded,
                     BattleEventVisibility.Public,
                     RoundNumber,
-                    TurnNumber,
+                    pairNumber,
                     outcome: Outcome));
-                return;
+                return resolution;
             }
 
-            if (TurnNumber >= Config.TurnsPerRound)
+            if (_nextPairIndex >= Config.HandSize)
             {
-                ApplyRoundEndFaithLoss();
-
-                if (Outcome != BattleOutcome.None)
-                {
-                    SetPhase(BattlePhase.BattleEnded);
-                    Raise(new BattleEvent(
-                        BattleEventType.BattleEnded,
-                        BattleEventVisibility.Public,
-                        RoundNumber,
-                        TurnNumber,
-                        outcome: Outcome));
-                    return;
-                }
-
                 SetPhase(BattlePhase.RoundEnd);
                 Raise(new BattleEvent(
                     BattleEventType.RoundEnded,
                     BattleEventVisibility.Public,
                     RoundNumber,
-                    TurnNumber,
+                    pairNumber,
                     message: "Round " + RoundNumber + " complete."));
-                return;
             }
-
-            TurnNumber++;
-            SetPhase(BattlePhase.TurnChoose);
-            Raise(new BattleEvent(
-                BattleEventType.TurnStarted,
-                BattleEventVisibility.Public,
-                RoundNumber,
-                TurnNumber));
-        }
-
-        private void ApplyRoundEndFaithLoss()
-        {
-            int loss = Config.RoundEndFaithLoss;
-            if (loss <= 0)
+            else
             {
-                return;
+                SetPhase(BattlePhase.PairResolved);
             }
 
-            Raise(new BattleEvent(
-                BattleEventType.RoundEndFaithLoss,
-                BattleEventVisibility.Public,
-                RoundNumber,
-                TurnNumber,
-                message: "Round " + RoundNumber + " ended — both sides lose " + loss + " FAITH."));
-
-            ApplyRoundEndFaithLossToSide(Player, loss);
-            ApplyRoundEndFaithLossToSide(Enemy, loss);
-            Outcome = DetermineOutcome();
-        }
-
-        private void ApplyRoundEndFaithLossToSide(BattleSideState state, int loss)
-        {
-            int hopeBefore = state.Hope;
-            int faithBefore = state.Faith;
-            ResourceChange change = BattleResourceRules.Apply(
-                state.Hope, state.Faith, 0, -loss, Config);
-            state.Hope = change.Hope;
-            state.Faith = change.Faith;
-
-            List<BattleEvent> events = new List<BattleEvent>();
-            BattleResourceEventWriter.Append(
-                events,
-                state.Side,
-                state,
-                change,
-                hopeBefore,
-                faithBefore,
-                Config,
-                EnemyDisplayName,
-                RoundNumber,
-                TurnNumber);
-
-            foreach (BattleEvent battleEvent in events)
-            {
-                Raise(battleEvent);
-            }
+            return resolution;
         }
 
         public void BeginNextRound()
         {
-            if (Phase != BattlePhase.RoundEnd)
+            if (!CanBeginNextRound)
             {
                 return;
             }
@@ -331,116 +293,6 @@ namespace InTheCave.Battle.Core
             BeginRound();
         }
 
-        public IReadOnlyList<CardKind> GetHand(BattleSide side)
-        {
-            return GetSideState(side).Hand;
-        }
-
-        public IReadOnlyList<CardKind> GetDeckComposition(BattleSide side)
-        {
-            return side == BattleSide.Player ? _playerDeckTemplate : _enemyDeckTemplate;
-        }
-
-        public IReadOnlyList<CardKind> GetPlayedCards(BattleSide side)
-        {
-            return GetSideState(side).Played;
-        }
-
-        public IReadOnlyList<CardKind> GetPublicDiscards(BattleSide side)
-        {
-            return GetSideState(side).Discard;
-        }
-
-        public BattleSideState GetSideState(BattleSide side)
-        {
-            return side == BattleSide.Player ? Player : Enemy;
-        }
-
-        /// <summary>构造给本地 AI 的公开信息快照。</summary>
-        public BattleAiView CreateAiView(BattleSide side)
-        {
-            BattleSide opponentSide = side == BattleSide.Player ? BattleSide.Enemy : BattleSide.Player;
-            BattleSideState own = GetSideState(side);
-
-            return new BattleAiView(
-                own.Hand,
-                GetDeckComposition(opponentSide),
-                GetPlayedCards(opponentSide),
-                GetPublicDiscards(opponentSide));
-        }
-
-        /// <summary>构造给外部 AI（DeepSeek）的完整上下文。</summary>
-        public BattleDecisionContext CreateDecisionContext(BattleSide side)
-        {
-            BattleSide opponentSide = side == BattleSide.Player ? BattleSide.Enemy : BattleSide.Player;
-            BattleSideState own = GetSideState(side);
-            BattleSideState opponent = GetSideState(opponentSide);
-
-            return new BattleDecisionContext
-            {
-                Side = side,
-                RoundNumber = RoundNumber,
-                TurnNumber = TurnNumber,
-                TurnsPerRound = Config.TurnsPerRound,
-                OwnHope = own.Hope,
-                OwnFaith = own.Faith,
-                OpponentHope = opponent.Hope,
-                OpponentFaith = opponent.Faith,
-                OwnHand = own.Hand,
-                OwnDeck = GetDeckComposition(side),
-                OwnPlayed = own.Played,
-                OwnDiscards = own.Discard,
-                OwnDrawPileCount = own.DrawPileCount,
-                OpponentDeck = GetDeckComposition(opponentSide),
-                OpponentPlayed = opponent.Played,
-                OpponentDiscards = opponent.Discard,
-                OpponentHandCount = opponent.HandCount,
-                OwnDrawPile = own.DrawPile,
-                OpponentHand = opponent.Hand,
-                OpponentDrawPile = opponent.DrawPile
-            };
-        }
-
-        private void BeginRound()
-        {
-            Player.ResetForRound();
-            Enemy.ResetForRound();
-            _dealer.Deal(Player, _playerDeckTemplate, _playerRng);
-            _dealer.Deal(Enemy, _enemyDeckTemplate, _enemyRng);
-            TurnNumber = 1;
-            SetPhase(BattlePhase.TurnChoose);
-
-            Raise(new BattleEvent(
-                BattleEventType.RoundStarted,
-                BattleEventVisibility.Public,
-                RoundNumber,
-                TurnNumber,
-                message: "Round " + RoundNumber + " started."));
-
-            Raise(new BattleEvent(
-                BattleEventType.HandDealt,
-                BattleEventVisibility.PlayerOnly,
-                RoundNumber,
-                TurnNumber,
-                BattleSide.Player,
-                message: "You were dealt " + Config.HandSize + " cards."));
-
-            Raise(new BattleEvent(
-                BattleEventType.HandDealt,
-                BattleEventVisibility.EnemyOnly,
-                RoundNumber,
-                TurnNumber,
-                BattleSide.Enemy,
-                message: "Enemy was dealt " + Config.HandSize + " cards."));
-
-            Raise(new BattleEvent(
-                BattleEventType.TurnStarted,
-                BattleEventVisibility.Public,
-                round: RoundNumber,
-                turn: TurnNumber));
-        }
-
-        /// <summary>测试/调试用：直接设置结果并结束战斗。已在战斗结束或未开始时返回 false。</summary>
         public bool ForceOutcome(BattleOutcome outcome)
         {
             if (Phase == BattlePhase.NotStarted || Phase == BattlePhase.BattleEnded
@@ -455,20 +307,172 @@ namespace InTheCave.Battle.Core
                 BattleEventType.BattleEnded,
                 BattleEventVisibility.Public,
                 RoundNumber,
-                TurnNumber,
+                PairNumber,
                 outcome: outcome));
             return true;
         }
 
-        private BattleOutcome DetermineOutcome()
+        public IReadOnlyList<CardKind> GetHand(BattleSide side)
         {
-            bool playerDead = Player.Hope <= 0 && Player.Faith <= 0;
-            bool enemyDead = Enemy.Hope <= 0 && Enemy.Faith <= 0;
+            return GetSideState(side).Hand;
+        }
 
-            if (playerDead && enemyDead) return BattleOutcome.Draw;
-            if (playerDead) return BattleOutcome.EnemyWin;
-            if (enemyDead) return BattleOutcome.PlayerWin;
-            return BattleOutcome.None;
+        public IReadOnlyList<CardKind> GetUnusedCards(BattleSide side)
+        {
+            return GetSideState(side).Unused;
+        }
+
+        public IReadOnlyList<CardKind> GetDeckComposition(BattleSide side)
+        {
+            return side == BattleSide.Player ? _playerDeckTemplate : _enemyDeckTemplate;
+        }
+
+        public BattleSideState GetSideState(BattleSide side)
+        {
+            return side == BattleSide.Player ? Player : Enemy;
+        }
+
+        public BattleAiView CreateAiView(BattleSide side)
+        {
+            BattleSide opponentSide = side == BattleSide.Player ? BattleSide.Enemy : BattleSide.Player;
+            BattleSideState own = GetSideState(side);
+            BattleSideState opponent = GetSideState(opponentSide);
+
+            return new BattleAiView(
+                side,
+                RoundNumber,
+                own.Hand,
+                opponent.Hand,
+                own.Hope,
+                own.Faith,
+                opponent.Hope,
+                opponent.Faith,
+                GetDeckComposition(side),
+                GetDeckComposition(opponentSide),
+                side == BattleSide.Player ? _playerResolutePlays : _enemyResolutePlays,
+                side == BattleSide.Player ? _enemyResolutePlays : _playerResolutePlays);
+        }
+
+        public BattleOrderContext CreateOrderContext(BattleSide side)
+        {
+            BattleSide opponentSide = side == BattleSide.Player ? BattleSide.Enemy : BattleSide.Player;
+            BattleSideState own = GetSideState(side);
+            BattleSideState opponent = GetSideState(opponentSide);
+
+            return new BattleOrderContext(
+                side,
+                RoundNumber,
+                Config.HandSize,
+                Config.MaxHope,
+                Config.MaxFaith,
+                own.Hope,
+                own.Faith,
+                opponent.Hope,
+                opponent.Faith,
+                own.Hand,
+                opponent.Hand,
+                GetDeckComposition(side),
+                GetDeckComposition(opponentSide),
+                side == BattleSide.Player ? _playerResolutePlays : _enemyResolutePlays,
+                side == BattleSide.Player ? _enemyResolutePlays : _playerResolutePlays);
+        }
+
+        private void BeginRound()
+        {
+            Player.ResetForRound();
+            Enemy.ResetForRound();
+            _dealer.Deal(Player, _playerDeckTemplate, _playerRng);
+            _dealer.Deal(Enemy, _enemyDeckTemplate, _enemyRng);
+            _nextPairIndex = 0;
+            _pairs.Clear();
+            SetPhase(BattlePhase.OrderChoose);
+
+            Raise(new BattleEvent(
+                BattleEventType.RoundStarted,
+                BattleEventVisibility.Public,
+                RoundNumber,
+                1,
+                message: "Round " + RoundNumber + " started."));
+
+            Raise(new BattleEvent(
+                BattleEventType.HandsDealt,
+                BattleEventVisibility.Public,
+                RoundNumber,
+                1,
+                message: "Hands revealed — You: " + SequenceText(Player.Hand)
+                         + " | " + EnemyLabel + ": " + SequenceText(Enemy.Hand) + "."));
+        }
+
+        private void RaiseResourceEvents(PairResolution resolution, int pairNumber)
+        {
+            List<BattleEvent> events = new List<BattleEvent>();
+
+            BattleResourceEventWriter.Append(
+                events,
+                BattleSide.Player,
+                Player,
+                resolution.PlayerChange,
+                resolution.PlayerHopeBefore,
+                resolution.PlayerFaithBefore,
+                Config,
+                EnemyDisplayName,
+                RoundNumber,
+                pairNumber);
+
+            BattleResourceEventWriter.Append(
+                events,
+                BattleSide.Enemy,
+                Enemy,
+                resolution.EnemyChange,
+                resolution.EnemyHopeBefore,
+                resolution.EnemyFaithBefore,
+                Config,
+                EnemyDisplayName,
+                RoundNumber,
+                pairNumber);
+
+            foreach (BattleEvent battleEvent in events)
+            {
+                Raise(battleEvent);
+            }
+        }
+
+        private string OrderText(BattleSide side)
+        {
+            BattleSideState state = GetSideState(side);
+            if (!state.HasLockedOrder) return "???";
+
+            List<string> cards = new List<string>();
+            for (int i = 0; i < state.OrderIndices.Length; i++)
+            {
+                cards.Add(BattleText.KindName(state.HandList[state.OrderIndices[i]], Cards));
+            }
+            return string.Join(", ", cards.ToArray());
+        }
+
+        private string SequenceText(IReadOnlyList<CardKind> cards)
+        {
+            List<string> names = new List<string>();
+            for (int i = 0; i < cards.Count; i++)
+            {
+                names.Add(BattleText.KindName(cards[i], Cards));
+            }
+            return string.Join(", ", names.ToArray());
+        }
+
+        private string EnemyLabel
+        {
+            get { return string.IsNullOrEmpty(EnemyDisplayName) ? "Enemy" : EnemyDisplayName; }
+        }
+
+        private static int[] ToArray(IReadOnlyList<int> order)
+        {
+            int[] copy = new int[order.Count];
+            for (int i = 0; i < order.Count; i++)
+            {
+                copy[i] = order[i];
+            }
+            return copy;
         }
 
         private void Raise(BattleEvent battleEvent)

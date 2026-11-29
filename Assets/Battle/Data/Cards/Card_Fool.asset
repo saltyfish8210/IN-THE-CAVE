@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 3
   displayName: FOOL
-  aiRole: 0
-  aiPriority: 0
+  strengthSource: 0
+  constantStrength: 3
+  strengthBonus: 0
+  effectKind: 0
+  effectMagnitude: 0
+  isBuddhaClass: 0
+  isPlaceholder: 0
+  effectDescription: none
   backgroundColor: {r: 0.69, g: 0.49, b: 0.78, a: 1}
-  soloDescription: opponent +1 FAITH
+  behaviorConfigured: 1

@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 1
   displayName: STATUE
-  aiRole: 1
-  aiPriority: 0
+  strengthSource: 2
+  constantStrength: 0
+  strengthBonus: 0
+  effectKind: 0
+  effectMagnitude: 0
+  isBuddhaClass: 1
+  isPlaceholder: 0
+  effectDescription: none
   backgroundColor: {r: 0.44, g: 0.66, b: 0.86, a: 1}
-  soloDescription: no solo effect
+  behaviorConfigured: 1

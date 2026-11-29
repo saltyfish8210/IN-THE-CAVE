@@ -15,24 +15,32 @@ namespace InTheCave.Battle.Core
     }
 
     /// <summary>
-    /// 战斗结果到剧情标记的映射。Draw 维持“算失败”；None 不写任何标记，
-    /// 避免异常退出被误写成失败。
+    /// 战斗结果到剧情标记的映射。只有 PlayerWin 算“通过”；
+    /// Draw 和 EnemyWin 都算失败，None 不写任何标记。
     /// </summary>
     public static class BattleStoryResultPolicy
     {
+        public static bool Passes(BattleOutcome outcome)
+        {
+            return outcome == BattleOutcome.PlayerWin;
+        }
+
+        public static bool Fails(BattleOutcome outcome)
+        {
+            return outcome == BattleOutcome.EnemyWin || outcome == BattleOutcome.Draw;
+        }
+
         public static StoryBattleResult Resolve(BattleOutcome outcome)
         {
-            switch (outcome)
+            if (Passes(outcome))
             {
-                case BattleOutcome.PlayerWin:
-                    return new StoryBattleResult(true, true, false);
-                case BattleOutcome.EnemyWin:
-                    return new StoryBattleResult(true, false, true);
-                case BattleOutcome.Draw:
-                    return new StoryBattleResult(true, false, true);
-                default:
-                    return new StoryBattleResult(false, false, false);
+                return new StoryBattleResult(true, true, false);
             }
+            if (Fails(outcome))
+            {
+                return new StoryBattleResult(true, false, true);
+            }
+            return new StoryBattleResult(false, false, false);
         }
     }
 }

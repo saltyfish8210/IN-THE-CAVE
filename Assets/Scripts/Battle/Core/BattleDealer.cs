@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace InTheCave.Battle.Core
 {
     /// <summary>
-    /// 发牌器。internal virtual 是为了给测试提供确定性发牌 seam；
-    /// 生产逻辑保持“先洗牌、再发手牌、剩余进牌堆”。
+    /// 发牌器：整副洗牌 → 发 HandSize 张 → 剩余进 Unused（本局不会再抽）。
+    /// internal virtual 给测试提供确定性发牌 seam。
     /// </summary>
     internal class BattleDealer
     {
@@ -31,7 +31,7 @@ namespace InTheCave.Battle.Core
             }
             for (int i = handSize; i < pile.Count; i++)
             {
-                state.DrawPileList.Add(pile[i]);
+                state.UnusedList.Add(pile[i]);
             }
         }
     }

@@ -1,89 +1,201 @@
+using System;
 using System.Collections.Generic;
 
 namespace InTheCave.Battle.Core
 {
     /// <summary>
-    /// v1 确定性 AI：按 CardAiRole 打分，不随机，平手取最小下标。
-    /// 新增卡牌只需要在 CardCatalog 指定角色，不需要改这里。
+    /// 本地 AI：枚举自己的 6 种顺序 × 对手 6 种顺序，用生产模拟器逐对推演，
+    /// 采用 maximin（先避免最坏结果，再用平均值破平），最后在近似等价顺序中随机化。
     /// </summary>
     public static class BattleAi
     {
-        private const int CounterPersonScore = 100;
-        private const int CounterPersonFallbackScore = 10;
-        private const int AggressiveScore = 90;
-        private const int DisruptorScore = 80;
-        private const int SafeScore = 70;
-        private const int BadScore = 0;
-        private const int UnknownScore = 50;
+        private const double WinScore = 1000000.0;
+        private const double LoseScore = -1000000.0;
+        private const double DrawScore = -500000.0;
+        private const double TieEpsilon = 0.0001;
 
-        public static int ChooseCardIndex(BattleAiView view, CardCatalog cards = null)
+        public static IReadOnlyList<int> ChooseOrder(
+            BattleAiView view,
+            BattleConfig config,
+            CardCatalog cards,
+            CardEffectRegistry effects = null,
+            BattleRng rng = null,
+            BattleEnemyAiProfile profile = null)
         {
-            if (view == null || view.OwnHand.Count == 0)
+            if (view == null) throw new ArgumentNullException(nameof(view));
+            if (config == null) throw new ArgumentNullException(nameof(config));
+            if (cards == null) throw new ArgumentNullException(nameof(cards));
+
+            CardEffectRegistry registry = effects ?? CardEffectRegistry.Default;
+            int count = view.OwnHand.Count;
+            if (count == 0) return new List<int>().AsReadOnly();
+            if (view.OpponentHand.Count != count)
             {
-                return -1;
+                throw new ArgumentException("Both hands must contain the same number of cards.");
             }
 
-            CardCatalog catalog = cards ?? CardCatalog.Default;
+            BattleAiOrderStyle style = profile == null
+                ? BattleAiOrderStyle.Adaptive
+                : profile.OrderStyle;
 
-            int opponentPeopleLeft = CountKind(view.OpponentDeckComposition, CardKind.Person)
-                                     - CountKind(view.OpponentPlayedCards, CardKind.Person)
-                                     - CountKind(view.OpponentPublicDiscards, CardKind.Person);
-
-            int bestIndex = 0;
-            int bestScore = int.MinValue;
-
-            for (int i = 0; i < view.OwnHand.Count; i++)
+            if (style != BattleAiOrderStyle.Adaptive)
             {
-                int score = ScoreOf(view.OwnHand[i], opponentPeopleLeft, catalog);
-                if (score > bestScore)
+                return ChooseStyledOrder(view, cards, style, rng);
+            }
+
+            List<int[]> ownOrders = BattleOrder.EnumeratePermutations(count);
+            List<int[]> opponentOrders = BattleOrder.EnumeratePermutations(count);
+
+            double bestWorst = double.NegativeInfinity;
+            double bestAverage = double.NegativeInfinity;
+            List<int[]> bestOrders = new List<int[]>();
+
+            foreach (int[] ownOrder in ownOrders)
+            {
+                double worst = double.PositiveInfinity;
+                double total = 0.0;
+
+                foreach (int[] opponentOrder in opponentOrders)
                 {
-                    bestScore = score;
-                    bestIndex = i;
+                    SimulationResult result = BattleSimulation.SimulateRound(
+                        view.OwnHand,
+                        view.OpponentHand,
+                        ownOrder,
+                        opponentOrder,
+                        view.OwnHope,
+                        view.OwnFaith,
+                        view.OpponentHope,
+                        view.OpponentFaith,
+                        view.OwnResolutePlays,
+                        view.OpponentResolutePlays,
+                        config,
+                        cards,
+                        registry);
+
+                    double score = Score(result);
+                    if (score < worst) worst = score;
+                    total += score;
+                }
+
+                double average = total / opponentOrders.Count;
+
+                if (worst > bestWorst + TieEpsilon ||
+                    (Math.Abs(worst - bestWorst) <= TieEpsilon && average > bestAverage + TieEpsilon))
+                {
+                    bestWorst = worst;
+                    bestAverage = average;
+                    bestOrders.Clear();
+                    bestOrders.Add(ownOrder);
+                }
+                else if (Math.Abs(worst - bestWorst) <= TieEpsilon &&
+                         Math.Abs(average - bestAverage) <= TieEpsilon)
+                {
+                    bestOrders.Add(ownOrder);
                 }
             }
 
-            return bestIndex;
+            int[] chosen = bestOrders[0];
+            if (rng != null && bestOrders.Count > 1)
+            {
+                chosen = bestOrders[rng.NextInt(bestOrders.Count)];
+            }
+
+            return new List<int>(chosen).AsReadOnly();
         }
 
-        private static int ScoreOf(CardKind card, int opponentPeopleLeft, CardCatalog cards)
+        private static IReadOnlyList<int> ChooseStyledOrder(
+            BattleAiView view,
+            CardCatalog cards,
+            BattleAiOrderStyle style,
+            BattleRng rng)
         {
-            switch (RoleOf(card, cards))
+            int count = view.OwnHand.Count;
+            List<int> indices = new List<int>(count);
+            for (int i = 0; i < count; i++) indices.Add(i);
+
+            switch (style)
             {
-                case CardAiRole.CounterPerson:
-                    return opponentPeopleLeft > 0 ? CounterPersonScore : CounterPersonFallbackScore;
-                case CardAiRole.Aggressive:
-                    return AggressiveScore;
-                case CardAiRole.Disruptor:
-                    return DisruptorScore;
-                case CardAiRole.Safe:
-                    return SafeScore;
-                case CardAiRole.Bad:
-                    return BadScore;
-                default:
-                    return UnknownScore;
+                case BattleAiOrderStyle.StrengthDescending:
+                    indices.Sort((a, b) => CompareStrength(view, cards, a, b, true));
+                    break;
+                case BattleAiOrderStyle.StrengthAscending:
+                    indices.Sort((a, b) => CompareStrength(view, cards, a, b, false));
+                    break;
+                case BattleAiOrderStyle.ChildLast:
+                    indices = BuildChildLastOrder(view, cards, indices);
+                    break;
+                case BattleAiOrderStyle.Random:
+                    if (rng == null)
+                    {
+                        rng = new BattleRng(unchecked((ulong)(0x9E3779B9u + (uint)view.RoundNumber)));
+                    }
+                    for (int i = indices.Count - 1; i > 0; i--)
+                    {
+                        int j = rng.NextInt(i + 1);
+                        int tmp = indices[i];
+                        indices[i] = indices[j];
+                        indices[j] = tmp;
+                    }
+                    break;
             }
+
+            return indices.AsReadOnly();
         }
 
-        private static CardAiRole RoleOf(CardKind card, CardCatalog cards)
+        private static List<int> BuildChildLastOrder(
+            BattleAiView view,
+            CardCatalog cards,
+            List<int> indices)
         {
-            CardDefinition definition;
-            if (cards.TryGet(card, out definition))
+            List<int> nonChild = new List<int>();
+            List<int> child = new List<int>();
+
+            foreach (int index in indices)
             {
-                return definition.AiProfile.Role;
+                if (view.OwnHand[index] == CardKind.Child) child.Add(index);
+                else nonChild.Add(index);
             }
-            return CardAiRole.Safe;
+
+            nonChild.Sort((a, b) => CompareStrength(view, cards, a, b, true));
+            child.Sort((a, b) => CompareStrength(view, cards, a, b, true));
+            nonChild.AddRange(child);
+            return nonChild;
         }
 
-        private static int CountKind(IReadOnlyList<CardKind> cards, CardKind kind)
+        private static int CompareStrength(
+            BattleAiView view,
+            CardCatalog cards,
+            int a,
+            int b,
+            bool descending)
         {
-            if (cards == null) return 0;
+            int strengthA = StrengthOf(view, cards, view.OwnHand[a]);
+            int strengthB = StrengthOf(view, cards, view.OwnHand[b]);
 
-            int count = 0;
-            for (int i = 0; i < cards.Count; i++)
+            if (strengthA != strengthB)
             {
-                if (cards[i] == kind) count++;
+                return descending
+                    ? strengthB.CompareTo(strengthA)
+                    : strengthA.CompareTo(strengthB);
             }
-            return count;
+            return a.CompareTo(b);
+        }
+
+        private static int StrengthOf(BattleAiView view, CardCatalog cards, CardKind kind)
+        {
+            return CardStrengthEvaluator.Evaluate(
+                cards.Get(kind), view.OwnHope, view.OwnFaith);
+        }
+
+        private static double Score(SimulationResult result)
+        {
+            if (result.Outcome == BattleOutcome.PlayerWin) return WinScore;
+            if (result.Outcome == BattleOutcome.EnemyWin) return LoseScore;
+            if (result.Outcome == BattleOutcome.Draw) return DrawScore;
+
+            double own = result.PlayerHope * 5.0 + result.PlayerFaith;
+            double opponent = result.EnemyHope * 5.0 + result.EnemyFaith;
+            return own - opponent;
         }
     }
 }

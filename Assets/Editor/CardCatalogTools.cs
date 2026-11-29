@@ -5,10 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// 卡牌内容工具：
-/// - 校验 SO 目录（重复、缺失、规则文案）；
-/// - 从代码内置目录一键生成默认 CardDefinitionSO 资产。
-/// 行为规则仍在 Core，这里只处理“内容资产”。
+/// 卡牌内容工具：生成/迁移/校验 CardDefinitionSO。实际行为规则在 Core。
 /// </summary>
 public static class CardCatalogTools
 {
@@ -32,15 +29,13 @@ public static class CardCatalogTools
             {
                 card = ScriptableObject.CreateInstance<CardDefinitionSO>();
                 card.kind = definition.Kind;
+                ApplyDefaultRules(card, definition);
                 card.displayName = definition.DisplayName;
-                card.aiRole = definition.AiProfile.Role;
-                card.aiPriority = definition.AiProfile.Priority;
 
                 CardVisualStyle style;
                 if (CardVisualCatalog.Default.TryGet(definition.Kind, out style))
                 {
                     card.backgroundColor = style.Background;
-                    card.soloDescription = style.Description;
                 }
 
                 AssetDatabase.CreateAsset(card, path);
@@ -66,6 +61,62 @@ public static class CardCatalogTools
 
         Debug.Log("[CardCatalogTools] Created " + created + " card asset(s); catalog: "
                   + CatalogPath);
+    }
+
+    /// <summary>把旧资产的 aiRole/soloDescription 等字段升级为新 schema，保留名称/颜色。</summary>
+    [MenuItem("Tools/Battle/Migrate Card Assets To New Rules")]
+    public static void MigrateCardAssetsToNewRules()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:CardDefinitionSO");
+        int migrated = 0;
+
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            CardDefinitionSO card = AssetDatabase.LoadAssetAtPath<CardDefinitionSO>(path);
+            if (card == null) continue;
+
+            CardDefinition definition = CardDefinitionDefaults.For(card.kind);
+            if (string.IsNullOrWhiteSpace(card.displayName))
+            {
+                card.displayName = definition.DisplayName;
+            }
+
+            ApplyDefaultRules(card, definition);
+            EditorUtility.SetDirty(card);
+            migrated++;
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[CardCatalogTools] Migrated " + migrated + " CardDefinitionSO asset(s).");
+    }
+
+    [MenuItem("Tools/Battle/Migrate Enemy AI Profiles")]
+    public static void MigrateEnemyAiProfiles()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:BattleEnemyDefinitionSO");
+        int migrated = 0;
+
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            BattleEnemyDefinitionSO enemy = AssetDatabase.LoadAssetAtPath<BattleEnemyDefinitionSO>(path);
+            if (enemy == null) continue;
+
+            BattleEnemyAiProfile profile = BattleEnemyAiProfileDefaults.For(enemy.enemyId);
+            bool hasCustomProfile = profile.OrderStyle != BattleAiOrderStyle.Adaptive
+                                    || !string.IsNullOrWhiteSpace(profile.PersonalityPrompt);
+            enemy.aiOrderStyle = profile.OrderStyle;
+            enemy.personalityPrompt = hasCustomProfile ? profile.PersonalityPrompt : string.Empty;
+            enemy.aiProfileConfigured = hasCustomProfile;
+            EditorUtility.SetDirty(enemy);
+            migrated++;
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[CardCatalogTools] Migrated " + migrated + " enemy AI profile(s).");
     }
 
     [MenuItem("Tools/Battle/Validate Card Catalogs")]
@@ -95,7 +146,7 @@ public static class CardCatalogTools
             }
 
             IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-                result.Catalog, CardEffectCatalog.Default, BattleRuleCatalog.Default);
+                result.Catalog, CardEffectRegistry.Default);
             foreach (string issue in issues)
             {
                 Debug.LogError("[CardCatalogTools] " + path + ": " + issue);
@@ -106,6 +157,19 @@ public static class CardCatalogTools
                 Debug.Log("[CardCatalogTools] " + path + " is valid.");
             }
         }
+    }
+
+    private static void ApplyDefaultRules(CardDefinitionSO card, CardDefinition definition)
+    {
+        card.strengthSource = definition.StrengthSource;
+        card.constantStrength = definition.ConstantStrength;
+        card.strengthBonus = definition.StrengthBonus;
+        card.effectKind = definition.Effect;
+        card.effectMagnitude = definition.EffectMagnitude;
+        card.isBuddhaClass = definition.IsBuddhaClass;
+        card.isPlaceholder = definition.IsPlaceholder;
+        card.effectDescription = definition.EffectDescription;
+        card.behaviorConfigured = true;
     }
 
     private static void EnsureFolder(string path)
@@ -145,7 +209,7 @@ public sealed class CardCatalogSOEditor : Editor
             }
 
             IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-                result.Catalog, CardEffectCatalog.Default, BattleRuleCatalog.Default);
+                result.Catalog, CardEffectRegistry.Default);
             foreach (string issue in issues)
             {
                 lines.Add("ERROR: " + issue);
@@ -159,6 +223,11 @@ public sealed class CardCatalogSOEditor : Editor
         if (GUILayout.Button("Create / Refresh Default Card Assets"))
         {
             CardCatalogTools.CreateDefaultCardAssets();
+        }
+
+        if (GUILayout.Button("Migrate All Card Assets To New Rules"))
+        {
+            CardCatalogTools.MigrateCardAssetsToNewRules();
         }
 
         if (!string.IsNullOrEmpty(_report))

@@ -65,7 +65,18 @@ namespace InTheCave.Battle.Content
                         continue;
                     }
 
-                    definitions.Add(card.ToDefinition());
+                    if (!card.behaviorConfigured)
+                    {
+                        warnings.Add("Card " + card.kind + " is not migrated to the new rule fields; using defaults.");
+                    }
+
+                    CardDefinition definition = card.ToDefinition();
+                    if (definition.IsPlaceholder)
+                    {
+                        warnings.Add("Card " + card.kind + " is a placeholder (effect TBD).");
+                    }
+
+                    definitions.Add(definition);
                 }
             }
 

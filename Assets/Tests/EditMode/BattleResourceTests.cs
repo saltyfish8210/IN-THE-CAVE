@@ -5,50 +5,46 @@ namespace InTheCave.Battle.Tests
 {
     public class BattleResourceTests
     {
-        private static readonly BattleConfig Config = BattleConfig.Default;
-
-        private static ResourceChange Apply(int hope, int faith, int hopeDelta, int faithDelta)
-        {
-            return BattleResourceRules.Apply(hope, faith, hopeDelta, faithDelta, Config);
-        }
-
         [Test]
-        public void FaithLoss_Normal()
+        public void NormalLoss_OnlyReducesFaith()
         {
-            ResourceChange change = Apply(3, 3, 0, -1);
+            ResourceChange change = BattleResourceRules.Apply(
+                3, 3, 0, -1, BattleConfig.Default);
 
             Assert.AreEqual(3, change.Hope);
             Assert.AreEqual(2, change.Faith);
             Assert.IsFalse(change.FaithDepleted);
-            Assert.IsFalse(change.FaithDepletionPaid);
         }
 
         [Test]
-        public void FaithLoss_FromOneToZero_ConsumesOneHopeAndRefills()
+        public void FaithDepletion_ConsumesHopeAndRefills()
         {
-            ResourceChange change = Apply(3, 1, 0, -1);
+            ResourceChange change = BattleResourceRules.Apply(
+                3, 1, 0, -2, BattleConfig.Default);
 
             Assert.AreEqual(2, change.Hope);
-            Assert.AreEqual(3, change.Faith);
+            Assert.AreEqual(5, change.Faith);
             Assert.IsTrue(change.FaithDepleted);
             Assert.IsTrue(change.FaithDepletionPaid);
         }
 
         [Test]
-        public void FaithLoss_FromOneByTwo_ConsumesExactlyOneHope()
+        public void FaithDepletionAtHopeOne_KillsTheSide()
         {
-            ResourceChange change = Apply(3, 1, 0, -2);
+            ResourceChange change = BattleResourceRules.Apply(
+                1, 1, 0, -2, BattleConfig.Default);
 
-            Assert.AreEqual(2, change.Hope);
-            Assert.AreEqual(3, change.Faith);
+            Assert.AreEqual(0, change.Hope);
+            Assert.AreEqual(5, change.Faith);
             Assert.IsTrue(change.FaithDepleted);
             Assert.IsTrue(change.FaithDepletionPaid);
         }
 
         [Test]
-        public void FaithLoss_WhenHopeAlreadyZero_LeavesBothZero()
+        public void FaithDepletionAtHopeZero_ZeroesBoth()
         {
-            ResourceChange change = Apply(0, 1, 0, -1);
+            ResourceChange change = BattleResourceRules.Apply(
+                0, 1, 0, -2, BattleConfig.Default);
 
             Assert.AreEqual(0, change.Hope);
             Assert.AreEqual(0, change.Faith);
@@ -57,79 +53,39 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
-        public void FaithGain_AtMax_RollsOverFromZero()
+        public void PositiveFaith_ClampsWithoutHopeOverflow()
         {
-            ResourceChange change = Apply(2, 3, 0, 1);
-
-            Assert.AreEqual(3, change.Hope);
-            Assert.AreEqual(0, change.Faith);
-            Assert.IsTrue(change.FaithOverflowed);
-        }
-
-        [Test]
-        public void FaithGain_AtMaxAndMaxHope_RollsOverFromZero()
-        {
-            ResourceChange change = Apply(3, 3, 0, 1);
-
-            Assert.AreEqual(3, change.Hope);
-            Assert.AreEqual(0, change.Faith);
-            Assert.IsTrue(change.FaithOverflowed);
-        }
-
-        [Test]
-        public void FaithGain_AtTwoPlusTwo_RollsOverFromZero()
-        {
-            ResourceChange change = Apply(2, 2, 0, 2);
-
-            Assert.AreEqual(3, change.Hope);
-            Assert.AreEqual(0, change.Faith);
-            Assert.IsTrue(change.FaithOverflowed);
-        }
-
-        [Test]
-        public void FaithGain_OverflowByTwo_KeepsRemainderAfterZero()
-        {
-            // FAITH 3 + 2 = 5：第一点溢出换 1 HOPE，剩下 1 点从 0 开始累计。
-            ResourceChange change = Apply(1, 3, 0, 2);
+            ResourceChange change = BattleResourceRules.Apply(
+                2, 5, 0, 3, BattleConfig.Default);
 
             Assert.AreEqual(2, change.Hope);
-            Assert.AreEqual(1, change.Faith);
-            Assert.IsTrue(change.FaithOverflowed);
+            Assert.AreEqual(5, change.Faith);
+            Assert.IsFalse(change.FaithDepleted);
         }
 
         [Test]
-        public void FaithGain_AtOnePlusTwo_ReachesCapWithoutHopeGain()
+        public void Hope_ClampsAtBounds()
         {
-            ResourceChange change = Apply(1, 1, 0, 2);
-
-            Assert.AreEqual(1, change.Hope);
-            Assert.AreEqual(3, change.Faith);
-            Assert.IsFalse(change.FaithOverflowed);
+            Assert.AreEqual(0, BattleResourceRules.Apply(
+                0, 5, -1, 0, BattleConfig.Default).Hope);
+            Assert.AreEqual(5, BattleResourceRules.Apply(
+                5, 3, 2, 0, BattleConfig.Default).Hope);
         }
 
         [Test]
-        public void HopeGain_IsCappedAtMax()
+        public void Config_DefaultsMatchTheRedesign()
         {
-            ResourceChange change = Apply(3, 2, 1, 0);
+            BattleConfig config = BattleConfig.Default;
 
-            Assert.AreEqual(3, change.Hope);
-        }
-
-        [Test]
-        public void HopeLoss_IsClampedAtZero()
-        {
-            ResourceChange change = Apply(0, 3, -1, 0);
-
-            Assert.AreEqual(0, change.Hope);
-        }
-
-        [Test]
-        public void CombinedHopeAndFaithLoss_AppliesBoth()
-        {
-            ResourceChange change = Apply(3, 3, -1, -1);
-
-            Assert.AreEqual(2, change.Hope);
-            Assert.AreEqual(2, change.Faith);
+            Assert.AreEqual(5, config.MaxHope);
+            Assert.AreEqual(5, config.MaxFaith);
+            Assert.AreEqual(5, config.StartingHope);
+            Assert.AreEqual(5, config.StartingFaith);
+            Assert.AreEqual(3, config.HandSize);
+            Assert.AreEqual(5, config.DeckSize);
+            Assert.AreEqual(2, config.PairLoserFaithLoss);
+            Assert.AreEqual(1, config.PairTieFaithLoss);
+            Assert.AreEqual(3, config.PairsPerRound);
         }
     }
 }

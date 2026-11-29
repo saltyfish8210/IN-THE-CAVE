@@ -2,10 +2,7 @@ using System;
 
 namespace InTheCave.Battle.DeepSeek
 {
-    /// <summary>
-    /// DeepSeek 连接配置。不可变；API Key 不进入日志/ToString。
-    /// 规则效果与卡牌描述由 Core 的 catalog 提供，这里只负责连接参数。
-    /// </summary>
+    /// <summary>DeepSeek 连接配置；双方手牌公开，没有 hidden info 开关。</summary>
     public sealed class DeepSeekSettings
     {
         public const string DefaultEndpoint = "https://api.deepseek.com/chat/completions";
@@ -17,28 +14,24 @@ namespace InTheCave.Battle.DeepSeek
             string apiKey,
             string model,
             string endpoint,
-            float timeoutSeconds,
-            bool includeHiddenInformation)
+            float timeoutSeconds)
         {
             ApiKey = apiKey ?? string.Empty;
             Model = model;
             Endpoint = endpoint;
             TimeoutSeconds = timeoutSeconds;
-            IncludeHiddenInformation = includeHiddenInformation;
         }
 
         public string ApiKey { get; }
         public string Model { get; }
         public string Endpoint { get; }
         public float TimeoutSeconds { get; }
-        public bool IncludeHiddenInformation { get; }
 
         public static bool TryCreate(
             string apiKey,
             string model,
             string endpoint,
             float timeoutSeconds,
-            bool includeHiddenInformation,
             out DeepSeekSettings settings,
             out string error)
         {
@@ -57,8 +50,7 @@ namespace InTheCave.Battle.DeepSeek
                 apiKey,
                 resolvedModel,
                 resolvedEndpoint,
-                resolvedTimeout,
-                includeHiddenInformation);
+                resolvedTimeout);
             error = null;
             return true;
         }
@@ -101,8 +93,7 @@ namespace InTheCave.Battle.DeepSeek
         {
             return "DeepSeekSettings(model=" + Model
                    + ", endpoint=" + Endpoint
-                   + ", timeout=" + TimeoutSeconds
-                   + ", includeHidden=" + IncludeHiddenInformation + ")";
+                   + ", timeout=" + TimeoutSeconds + ")";
         }
     }
 }

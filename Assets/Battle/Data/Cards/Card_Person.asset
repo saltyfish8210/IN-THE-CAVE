@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 0
   displayName: MORTAL
-  aiRole: 3
-  aiPriority: 0
+  strengthSource: 1
+  constantStrength: 0
+  strengthBonus: 0
+  effectKind: 0
+  effectMagnitude: 0
+  isBuddhaClass: 0
+  isPlaceholder: 0
+  effectDescription: none
   backgroundColor: {r: 0.91, g: 0.69, b: 0.29, a: 1}
-  soloDescription: no solo effect
+  behaviorConfigured: 1

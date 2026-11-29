@@ -82,7 +82,7 @@ namespace InTheCave.Battle.Core
                 {
                     CardKind.Person, CardKind.Person,
                     CardKind.Statue, CardKind.Statue,
-                    CardKind.Darkness
+                    CardKind.Cave
                 });
 
             enemies["the sorrowful"] = new BattleEnemyDefinition(

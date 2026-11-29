@@ -373,7 +373,6 @@ MonoBehaviour:
   cardCatalog: {fileID: 11400000, guid: c95449c98f92d2a40898628fc80275f9, type: 2}
   enemyCatalog: {fileID: 11400000, guid: bce22a7bbb2a59b40980cfd346e9a928, type: 2}
   useDeepSeekAi: 1
-  shareHiddenInformation: 0
   deepSeekModel: deepseek-chat
   deepSeekEndpoint: https://api.deepseek.com/chat/completions
   deepSeekTimeoutSeconds: 15

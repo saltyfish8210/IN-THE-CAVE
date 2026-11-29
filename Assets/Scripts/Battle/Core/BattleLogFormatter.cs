@@ -1,28 +1,25 @@
 using InTheCave.Battle.Core;
 
-/// <summary>
-/// 把结构化事件转成玩家可读的英文日志。
-/// 卡牌名来自 BattleText，规则文案来自 BattleRuleCatalog；新增卡牌/规则不需要改这里。
-/// </summary>
+/// <summary>把结构化事件转成玩家可读的日志。具体结算文案由引擎/UI 生成。</summary>
 public static class BattleLogFormatter
 {
     public static string Format(BattleEvent battleEvent)
     {
+        if (battleEvent == null) return null;
+
         switch (battleEvent.Type)
         {
-            case BattleEventType.RuleApplied:
-                return BattleRuleCatalog.Default.GetDescription(battleEvent.RuleId);
-            case BattleEventType.ResourceChanged:
-            case BattleEventType.FaithDepleted:
-            case BattleEventType.FaithOverflowed:
-            case BattleEventType.CardInteraction:
-                return battleEvent.Message;
             case BattleEventType.RoundStarted:
                 return "--- ROUND " + battleEvent.Round + " ---";
-            case BattleEventType.RoundEndFaithLoss:
+            case BattleEventType.HandsDealt:
+            case BattleEventType.OrderLocked:
+            case BattleEventType.OrdersRevealed:
+            case BattleEventType.PairResolved:
+            case BattleEventType.ResourceChanged:
+            case BattleEventType.FaithDepleted:
                 return battleEvent.Message;
             case BattleEventType.RoundEnded:
-                return "Round " + battleEvent.Round + " complete — reshuffling.";
+                return "Round " + battleEvent.Round + " complete.";
             case BattleEventType.BattleEnded:
                 return "Battle ended: " + BattleText.OutcomeText(battleEvent.Outcome) + ".";
             default:

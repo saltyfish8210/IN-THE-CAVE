@@ -14,7 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 7
   displayName: PEACE
-  aiRole: 1
-  aiPriority: 0
+  strengthSource: 0
+  constantStrength: 1
+  strengthBonus: 0
+  effectKind: 5
+  effectMagnitude: 0
+  isBuddhaClass: 0
+  isPlaceholder: 0
+  effectDescription: both sides' base FAITH loss is reduced by 1 this pair;
+    CORPSE self-loss still applies
   backgroundColor: {r: 0.55, g: 0.6, b: 0.63, a: 1}
-  soloDescription: no solo effect
+  behaviorConfigured: 1

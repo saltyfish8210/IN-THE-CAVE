@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 6
   displayName: BUDDHA HEAD
-  aiRole: 4
-  aiPriority: 0
+  strengthSource: 2
+  constantStrength: 0
+  strengthBonus: 0
+  effectKind: 4
+  effectMagnitude: 0
+  isBuddhaClass: 1
+  isPlaceholder: 0
+  effectDescription: the opponent loses 1 FAITH
   backgroundColor: {r: 0.62, g: 0.35, b: 0.31, a: 1}
-  soloDescription: no solo effect
+  behaviorConfigured: 1

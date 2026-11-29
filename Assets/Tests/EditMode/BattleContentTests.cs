@@ -40,14 +40,14 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
-        public void LostDeck_HasTwoPersonTwoStatueOneDarkness()
+        public void LostDeck_HasTwoPersonTwoStatueOneCave()
         {
             BattleEnemyDefinition definition = BattleContent.GetEnemyDefinition("the lost");
 
             Assert.AreEqual("The Lost", definition.DisplayName);
             Assert.AreEqual(2, definition.Deck.Count(c => c == CardKind.Person));
             Assert.AreEqual(2, definition.Deck.Count(c => c == CardKind.Statue));
-            Assert.AreEqual(1, definition.Deck.Count(c => c == CardKind.Darkness));
+            Assert.AreEqual(1, definition.Deck.Count(c => c == CardKind.Cave));
             Assert.AreEqual(5, definition.Deck.Count);
         }
 
@@ -86,6 +86,22 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void EnemyAiProfiles_OnlyStupidHasSpecialPersonality()
+        {
+            Assert.AreEqual(BattleAiOrderStyle.StrengthDescending,
+                BattleContent.GetEnemyDefinition("the stupid").AiProfile.OrderStyle);
+
+            Assert.AreEqual(BattleAiOrderStyle.Adaptive,
+                BattleContent.GetEnemyDefinition("the little").AiProfile.OrderStyle);
+            Assert.AreEqual(BattleAiOrderStyle.Adaptive,
+                BattleContent.GetEnemyDefinition("the lost").AiProfile.OrderStyle);
+            Assert.AreEqual(BattleAiOrderStyle.Adaptive,
+                BattleContent.GetEnemyDefinition("the sorrowful").AiProfile.OrderStyle);
+            Assert.AreEqual(BattleAiOrderStyle.Adaptive,
+                BattleContent.GetEnemyDefinition("leader").AiProfile.OrderStyle);
+        }
+
+        [Test]
         public void UnknownEnemyId_FallsBackToStupid()
         {
             BattleEnemyDefinition definition = BattleContent.GetEnemyDefinition("nobody");
@@ -114,7 +130,7 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
-        public void DeckValidation_RejectsFewerThanFourCards()
+        public void DeckValidation_RejectsWrongSize()
         {
             BattleDeck deck = new BattleDeck(new[] { CardKind.Person, CardKind.Statue, CardKind.Corpse });
 

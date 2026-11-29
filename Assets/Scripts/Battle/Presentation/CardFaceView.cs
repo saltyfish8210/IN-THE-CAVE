@@ -85,8 +85,14 @@ public sealed class CardFaceView
     {
         CardVisualStyle style = _visuals.Get(kind);
         _background.color = style.Background;
-        _label.text = BattleText.KindName(kind, _cards);
-        _description.text = style.Description;
+
+        CardDefinition definition = _cards.Get(kind);
+        _label.text = definition.DisplayName;
+        _description.text = "STR: " + definition.StrengthDescription
+                            + "\nEFFECT: "
+                            + (string.IsNullOrEmpty(definition.EffectDescription)
+                                ? "none"
+                                : definition.EffectDescription);
     }
 
     public void SetFaceDown()

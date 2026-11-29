@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 4
   displayName: CHILD
-  aiRole: 2
-  aiPriority: 0
+  strengthSource: 1
+  constantStrength: 0
+  strengthBonus: 1
+  effectKind: 2
+  effectMagnitude: 0
+  isBuddhaClass: 0
+  isPlaceholder: 0
+  effectDescription: loses to CORPSE regardless of strength
   backgroundColor: {r: 0.55, g: 0.78, b: 0.65, a: 1}
-  soloDescription: no solo effect
+  behaviorConfigured: 1

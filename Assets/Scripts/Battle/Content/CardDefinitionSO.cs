@@ -4,8 +4,8 @@ using UnityEngine;
 namespace InTheCave.Battle.Content
 {
     /// <summary>
-    /// 一张牌的“内容”配置：身份、显示名、AI 角色、卡面颜色/短描述。
-    /// 具体行为仍由 Core 的规则类实现，这里只负责策划可编辑的数据。
+    /// 一张牌的可编辑内容：身份、显示名、强度/效果规则、佛像类/占位标记、卡面颜色。
+    /// 效果行为仍由 Core 的 CardEffectRegistry 提供；这里只选 CardEffectKind。
     /// </summary>
     [CreateAssetMenu(fileName = "Card_", menuName = "Battle/Card Definition")]
     public sealed class CardDefinitionSO : ScriptableObject
@@ -14,29 +14,49 @@ namespace InTheCave.Battle.Content
         public CardKind kind = CardKind.Person;
         public string displayName = "CARD";
 
-        [Header("AI")]
-        public CardAiRole aiRole = CardAiRole.Safe;
-        public int aiPriority = 0;
+        [Header("Rules")]
+        public CardStrengthSource strengthSource = CardStrengthSource.Constant;
+        public int constantStrength = 2;
+        public int strengthBonus = 0;
+        public CardEffectKind effectKind = CardEffectKind.None;
+        public int effectMagnitude = 0;
+        public bool isBuddhaClass = false;
+        public bool isPlaceholder = false;
+
+        [TextArea(1, 3)]
+        public string effectDescription = "none";
 
         [Header("Card Face")]
         public Color backgroundColor = Color.white;
 
-        [TextArea(1, 3)]
-        public string soloDescription = "no solo effect";
+        [Tooltip("旧资产迁移用。false 时 ToDefinition() 用 CardDefinitionDefaults 的规则。")]
+        public bool behaviorConfigured = false;
 
         public CardDefinition ToDefinition()
         {
+            if (!behaviorConfigured)
+            {
+                return CardDefinitionDefaults.For(kind);
+            }
+
             return new CardDefinition(
                 kind,
                 displayName,
-                new CardAiProfile(aiRole, aiPriority));
+                strengthSource,
+                constantStrength,
+                effectKind,
+                effectMagnitude,
+                isBuddhaClass,
+                isPlaceholder,
+                effectDescription,
+                strengthBonus);
         }
 
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(displayName))
             {
-                displayName = kind.ToString().ToUpperInvariant();
+                displayName = CardDefinitionDefaults.For(kind).DisplayName;
             }
         }
     }

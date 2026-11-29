@@ -22,8 +22,6 @@ public class BattleBootstrap : MonoBehaviour
     [Header("Enemy AI")]
     [Tooltip("开启后使用 DeepSeek 决策；没有 API Key 时自动回退到本地 AI")]
     [SerializeField] private bool useDeepSeekAi = false;
-    [Tooltip("是否把双方手牌/牌堆等隐藏信息也发给 DeepSeek（实验性，等于是作弊 AI）")]
-    [SerializeField] private bool shareHiddenInformation = false;
     [SerializeField] private string deepSeekModel = "deepseek-chat";
     [SerializeField] private string deepSeekEndpoint = "https://api.deepseek.com/chat/completions";
     [SerializeField] private float deepSeekTimeoutSeconds = 15f;
@@ -63,10 +61,13 @@ public class BattleBootstrap : MonoBehaviour
 
         BattleEngine engine = CreateEngine(setup);
         BattleView view = CreateView(setup, engine.Config.HandSize);
-        IBattleDecisionProvider enemyProvider = BuildEnemyProvider();
+        IBattleDecisionProvider enemyProvider = BuildEnemyProvider(
+            setup.Seed, setup.EnemyAiProfile, setup.EnemyId);
 
         BattleFlowController flow = gameObject.AddComponent<BattleFlowController>();
-        flow.Initialize(engine, view, new BattleResultReporter(setup.StoryMode), enemyProvider, debugAutoPlay);
+        flow.Initialize(
+            engine, view, new BattleResultReporter(setup.StoryMode),
+            enemyProvider, debugAutoPlay, setup.EnemyAiProfile);
         flow.Begin();
     }
 
@@ -97,7 +98,7 @@ public class BattleBootstrap : MonoBehaviour
         }
 
         IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
-            _cards, CardEffectCatalog.Default, BattleRuleCatalog.Default);
+            _cards, CardEffectRegistry.Default);
         foreach (string issue in issues)
         {
             Debug.LogWarning("[Battle] Catalog validation: " + issue);
@@ -119,7 +120,8 @@ public class BattleBootstrap : MonoBehaviour
             setup.PlayerDeck,
             setup.EnemyDeck,
             setup.EnemyName,
-            _cards);
+            _cards,
+            CardEffectRegistry.Default);
     }
 
     private BattleView CreateView(BattleSetup setup, int handSize)
@@ -148,9 +150,26 @@ public class BattleBootstrap : MonoBehaviour
         }
     }
 
-    private IBattleDecisionProvider BuildEnemyProvider()
+    private IBattleDecisionProvider BuildEnemyProvider(
+        int seed,
+        BattleEnemyAiProfile profile,
+        string enemyId)
     {
-        LocalBattleAiProvider local = new LocalBattleAiProvider(_cards);
+        LocalBattleAiProvider local = new LocalBattleAiProvider(
+            _cards, BattleConfig.Default, CardEffectRegistry.Default, seed, profile);
+
+        bool isStupid = string.Equals(
+            enemyId, BattleContent.DefaultEnemyId, StringComparison.OrdinalIgnoreCase);
+        if (!isStupid)
+        {
+            if (useDeepSeekAi)
+            {
+                Debug.Log("[Battle] DeepSeek personality is only enabled for the stupid; "
+                          + "using local AI for " + enemyId + ".");
+            }
+            return local;
+        }
+
         if (!useDeepSeekAi)
         {
             return local;
@@ -172,7 +191,6 @@ public class BattleBootstrap : MonoBehaviour
                 deepSeekModel,
                 deepSeekEndpoint,
                 deepSeekTimeoutSeconds,
-                shareHiddenInformation,
                 out settings,
                 out error))
         {
@@ -180,13 +198,8 @@ public class BattleBootstrap : MonoBehaviour
             return local;
         }
 
-        if (settings.IncludeHiddenInformation)
-        {
-            Debug.LogWarning("[Battle] DeepSeek AI will receive hidden information (opponent hand/draw piles).");
-        }
-
         DeepSeekBattleAiProvider deepSeek = gameObject.AddComponent<DeepSeekBattleAiProvider>();
-        deepSeek.Initialize(settings, local, _cards);
+        deepSeek.Initialize(settings, local, _cards, BattleConfig.Default, profile);
         return deepSeek;
     }
 }

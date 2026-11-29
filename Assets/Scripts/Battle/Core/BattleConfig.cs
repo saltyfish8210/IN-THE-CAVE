@@ -2,27 +2,32 @@ using System;
 
 namespace InTheCave.Battle.Core
 {
-    /// <summary>规则常量。不可变；测试/自定义对局可用构造函数覆盖。</summary>
+    /// <summary>新规则常量：5/5 资源、每局 3 张、逐对 -2/-1、无局末 FAITH-1。</summary>
     public sealed class BattleConfig
     {
         public BattleConfig(
-            int maxHope = 3,
-            int maxFaith = 3,
-            int startingHope = 2,
-            int startingFaith = 3,
+            int maxHope = 5,
+            int maxFaith = 5,
+            int startingHope = 5,
+            int startingFaith = 5,
             int handSize = 3,
-            int turnsPerRound = 3,
-            int minDeckSize = 4,
-            int roundEndFaithLoss = 1)
+            int deckSize = 5,
+            int pairLoserFaithLoss = 2,
+            int pairTieFaithLoss = 1,
+            int faithDepletionHopeCost = 1)
         {
+            if (maxHope < 1) throw new ArgumentOutOfRangeException(nameof(maxHope));
+            if (maxFaith < 1) throw new ArgumentOutOfRangeException(nameof(maxFaith));
+
             MaxHope = maxHope;
             MaxFaith = maxFaith;
-            StartingHope = Math.Min(startingHope, maxHope);
-            StartingFaith = Math.Min(startingFaith, maxFaith);
-            HandSize = handSize;
-            TurnsPerRound = turnsPerRound;
-            MinDeckSize = minDeckSize;
-            RoundEndFaithLoss = Math.Max(0, roundEndFaithLoss);
+            StartingHope = Math.Min(Math.Max(0, startingHope), maxHope);
+            StartingFaith = Math.Min(Math.Max(0, startingFaith), maxFaith);
+            HandSize = Math.Max(1, handSize);
+            DeckSize = Math.Max(HandSize, deckSize);
+            PairLoserFaithLoss = Math.Max(0, pairLoserFaithLoss);
+            PairTieFaithLoss = Math.Max(0, pairTieFaithLoss);
+            FaithDepletionHopeCost = Math.Max(0, faithDepletionHopeCost);
         }
 
         public int MaxHope { get; }
@@ -30,11 +35,13 @@ namespace InTheCave.Battle.Core
         public int StartingHope { get; }
         public int StartingFaith { get; }
         public int HandSize { get; }
-        public int TurnsPerRound { get; }
-        public int MinDeckSize { get; }
+        public int DeckSize { get; }
+        public int PairLoserFaithLoss { get; }
+        public int PairTieFaithLoss { get; }
+        public int FaithDepletionHopeCost { get; }
 
-        /// <summary>每局结束时双方额外损失的 FAITH；0 表示关闭。</summary>
-        public int RoundEndFaithLoss { get; }
+        /// <summary>每局配对数 = 手牌数；保留这个别名让 UI/AI 语义清楚。</summary>
+        public int PairsPerRound { get { return HandSize; } }
 
         public static BattleConfig Default { get; } = new BattleConfig();
     }

@@ -2,10 +2,7 @@ using System.Collections.Generic;
 
 namespace InTheCave.Battle.Core
 {
-    /// <summary>
-    /// 资源变化日志的唯一生成点。回合结算与每局结束 FAITH-1 共用，
-    /// 保证“上限显示 / 敌人名字 / 耗尽 / 溢出”文案只有一份实现。
-    /// </summary>
+    /// <summary>资源变化日志的唯一生成点；新规则没有 overflow。</summary>
     internal static class BattleResourceEventWriter
     {
         public static void Append(
@@ -18,13 +15,13 @@ namespace InTheCave.Battle.Core
             BattleConfig config,
             string enemyDisplayName,
             int roundNumber,
-            int turnNumber)
+            int pairNumber)
         {
             events.Add(new BattleEvent(
                 BattleEventType.ResourceChanged,
                 BattleEventVisibility.Public,
                 roundNumber,
-                turnNumber,
+                pairNumber,
                 side,
                 hopeDelta: state.Hope - hopeBefore,
                 faithDelta: state.Faith - faithBefore,
@@ -44,21 +41,9 @@ namespace InTheCave.Battle.Core
                     BattleEventType.FaithDepleted,
                     BattleEventVisibility.Public,
                     roundNumber,
-                    turnNumber,
+                    pairNumber,
                     side,
                     message: message));
-            }
-
-            if (change.FaithOverflowed)
-            {
-                events.Add(new BattleEvent(
-                    BattleEventType.FaithOverflowed,
-                    BattleEventVisibility.Public,
-                    roundNumber,
-                    turnNumber,
-                    side,
-                    message: BattleText.PossessiveName(side, enemyDisplayName)
-                             + " FAITH overflowed — gains 1 HOPE; FAITH rolls over from 0."));
             }
         }
     }

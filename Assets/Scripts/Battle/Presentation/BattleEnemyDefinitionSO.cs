@@ -11,12 +11,24 @@ public sealed class BattleEnemyDefinitionSO : ScriptableObject
     [Tooltip("可选：与该敌人战斗时玩家使用的特殊牌组；留空则用默认玩家牌组。")]
     public CardKind[] playerDeck = new CardKind[0];
 
+    [Header("AI Personality")]
+    public BattleAiOrderStyle aiOrderStyle = BattleAiOrderStyle.Adaptive;
+    [TextArea(2, 4)]
+    public string personalityPrompt = "";
+    [Tooltip("未配置时 BattleEnemyDefinition 会按 enemyId 回退到内置 AI 人格。")]
+    public bool aiProfileConfigured = false;
+
     public BattleEnemyDefinition ToDefinition()
     {
+        BattleEnemyAiProfile aiProfile = aiProfileConfigured
+            ? new BattleEnemyAiProfile(aiOrderStyle, personalityPrompt)
+            : null;
+
         return new BattleEnemyDefinition(
             enemyId,
             displayName,
             deck,
-            playerDeck != null && playerDeck.Length > 0 ? playerDeck : null);
+            playerDeck != null && playerDeck.Length > 0 ? playerDeck : null,
+            aiProfile);
     }
 }

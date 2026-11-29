@@ -1,112 +1,156 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using InTheCave.Battle.Content;
 using InTheCave.Battle.Core;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace InTheCave.Battle.Tests
 {
     public class CardCatalogSOTests
     {
-        private readonly List<ScriptableObject> _created = new List<ScriptableObject>();
+        private readonly List<Object> _created = new List<Object>();
 
         [TearDown]
-        public void Cleanup()
+        public void TearDown()
         {
-            foreach (ScriptableObject created in _created)
+            foreach (Object obj in _created)
             {
-                if (created != null)
-                {
-                    UnityEngine.Object.DestroyImmediate(created);
-                }
+                if (obj != null) Object.DestroyImmediate(obj);
             }
             _created.Clear();
         }
 
         [Test]
-        public void Build_ConvertsAllCards()
+        public void ToDefinition_UnconfiguredUsesDefaults()
         {
-            CardCatalogSO catalog = CreateCatalog();
-            List<CardDefinitionSO> cards = new List<CardDefinitionSO>();
-            foreach (CardKind kind in Enum.GetValues(typeof(CardKind)))
-            {
-                cards.Add(CreateCard(kind, "NAME_" + kind, CardAiRole.CounterPerson, 3));
-            }
-            catalog.cards = cards.ToArray();
+            CardDefinitionSO card = CreateCard(CardKind.Corpse);
+            card.displayName = "CUSTOM";
+            card.behaviorConfigured = false;
 
-            CardCatalogBuildResult result = catalog.Build();
+            CardDefinition definition = card.ToDefinition();
 
-            Assert.IsEmpty(result.Errors);
-            Assert.IsEmpty(result.Warnings);
-            Assert.AreEqual("NAME_Corpse", result.Catalog.Get(CardKind.Corpse).DisplayName);
-            Assert.AreEqual(CardAiRole.CounterPerson,
-                result.Catalog.Get(CardKind.Corpse).AiProfile.Role);
-            Assert.AreEqual(3, result.Catalog.Get(CardKind.Corpse).AiProfile.Priority);
+            Assert.AreEqual("CORPSE", definition.DisplayName);
+            Assert.AreEqual(CardStrengthSource.Constant, definition.StrengthSource);
+            Assert.AreEqual(1, definition.ConstantStrength);
+            Assert.AreEqual(CardEffectKind.CorpseBeatsBuddhaClass, definition.Effect);
         }
 
         [Test]
-        public void Build_ReportsDuplicateKinds()
+        public void ToDefinition_ConfiguredUsesSerializedFields()
         {
-            CardCatalogSO catalog = CreateCatalog();
+            CardDefinitionSO card = CreateCard(CardKind.Person);
+            card.displayName = "CUSTOM";
+            card.behaviorConfigured = true;
+            card.strengthSource = CardStrengthSource.Constant;
+            card.constantStrength = 4;
+            card.strengthBonus = 2;
+            card.effectKind = CardEffectKind.None;
+            card.effectMagnitude = 0;
+            card.isBuddhaClass = true;
+            card.isPlaceholder = false;
+            card.effectDescription = "custom effect";
+
+            CardDefinition definition = card.ToDefinition();
+
+            Assert.AreEqual("CUSTOM", definition.DisplayName);
+            Assert.AreEqual(CardStrengthSource.Constant, definition.StrengthSource);
+            Assert.AreEqual(4, definition.ConstantStrength);
+            Assert.AreEqual(2, definition.StrengthBonus);
+            Assert.AreEqual("6", definition.StrengthDescription);
+            Assert.IsTrue(definition.IsBuddhaClass);
+            Assert.AreEqual("custom effect", definition.EffectDescription);
+        }
+
+        [Test]
+        public void Build_AddsMissingDefaultsAndWarns()
+        {
+            CardCatalogSO catalog = Create<CardCatalogSO>();
+            catalog.cards = new[] { CreateCard(CardKind.Person) };
+
+            CardCatalogBuildResult result = catalog.Build();
+
+            Assert.IsFalse(result.HasErrors);
+            Assert.AreEqual(10, result.Catalog.All.Count);
+            Assert.Greater(result.Warnings.Count, 0);
+        }
+
+        [Test]
+        public void Build_RejectsDuplicateKinds()
+        {
+            CardCatalogSO catalog = Create<CardCatalogSO>();
             catalog.cards = new[]
             {
-                CreateCard(CardKind.Person, "MORTAL"),
-                CreateCard(CardKind.Person, "MORTAL 2")
+                CreateCard(CardKind.Person),
+                CreateCard(CardKind.Person)
             };
 
             CardCatalogBuildResult result = catalog.Build();
 
-            Assert.IsTrue(result.Errors.Any(
-                error => error.Contains("Duplicate CardKind: Person")));
+            Assert.IsTrue(result.HasErrors);
         }
 
         [Test]
-        public void Build_ReportsMissingKindsAsWarnings()
+        public void Build_WarnsForPlaceholderCards()
         {
-            CardCatalogSO catalog = CreateCatalog();
-            catalog.cards = new[] { CreateCard(CardKind.Person, "MORTAL") };
+            CardDefinitionSO placeholder = CreateCard(CardKind.Fool);
+            placeholder.behaviorConfigured = true;
+            placeholder.strengthSource = CardStrengthSource.Constant;
+            placeholder.constantStrength = 2;
+            placeholder.effectKind = CardEffectKind.None;
+            placeholder.isPlaceholder = true;
+            placeholder.effectDescription = "effect TBD";
+
+            CardCatalogSO catalog = Create<CardCatalogSO>();
+            catalog.cards = new[] { placeholder };
 
             CardCatalogBuildResult result = catalog.Build();
 
-            Assert.IsTrue(result.Warnings.Any(
-                warning => warning.Contains("No CardDefinitionSO for Statue")));
-            Assert.AreEqual("STATUE", result.Catalog.Get(CardKind.Statue).DisplayName);
+            Assert.IsFalse(result.HasErrors);
+            StringAssert.Contains("placeholder", string.Join(" ", result.Warnings));
         }
 
         [Test]
-        public void Build_ReportsEmptyDisplayName()
+        public void ShippedCardAssets_MatchCoreDefaults()
         {
-            CardCatalogSO catalog = CreateCatalog();
-            catalog.cards = new[] { CreateCard(CardKind.Person, "   ") };
+            CardCatalogSO catalog = AssetDatabase.LoadAssetAtPath<CardCatalogSO>(
+                "Assets/Battle/Data/CardCatalog.asset");
+            Assert.IsNotNull(catalog, "CardCatalog.asset is missing.");
 
             CardCatalogBuildResult result = catalog.Build();
+            Assert.IsFalse(result.HasErrors, string.Join(" ", result.Errors));
+            Assert.AreEqual(0, result.Warnings.Count, string.Join(" ", result.Warnings));
 
-            Assert.IsTrue(result.Errors.Any(
-                error => error.Contains("empty display name")));
+            IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
+                result.Catalog, CardEffectRegistry.Default);
+            Assert.AreEqual(0, issues.Count, string.Join(" ", issues));
+
+            foreach (CardDefinition expected in CardCatalog.Default.All)
+            {
+                CardDefinition actual = result.Catalog.Get(expected.Kind);
+                string label = expected.Kind.ToString();
+
+                Assert.AreEqual(expected.StrengthSource, actual.StrengthSource, label + " strength source");
+                Assert.AreEqual(expected.ConstantStrength, actual.ConstantStrength, label + " constant strength");
+                Assert.AreEqual(expected.StrengthBonus, actual.StrengthBonus, label + " strength bonus");
+                Assert.AreEqual(expected.Effect, actual.Effect, label + " effect");
+                Assert.AreEqual(expected.IsBuddhaClass, actual.IsBuddhaClass, label + " Buddha class");
+            }
         }
 
-        private CardCatalogSO CreateCatalog()
+        private CardDefinitionSO CreateCard(CardKind kind)
         {
-            CardCatalogSO catalog = ScriptableObject.CreateInstance<CardCatalogSO>();
-            _created.Add(catalog);
-            return catalog;
-        }
-
-        private CardDefinitionSO CreateCard(
-            CardKind kind,
-            string displayName,
-            CardAiRole role = CardAiRole.Safe,
-            int priority = 0)
-        {
-            CardDefinitionSO card = ScriptableObject.CreateInstance<CardDefinitionSO>();
+            CardDefinitionSO card = Create<CardDefinitionSO>();
             card.kind = kind;
-            card.displayName = displayName;
-            card.aiRole = role;
-            card.aiPriority = priority;
-            _created.Add(card);
+            card.displayName = kind.ToString();
             return card;
+        }
+
+        private T Create<T>() where T : ScriptableObject
+        {
+            T instance = ScriptableObject.CreateInstance<T>();
+            _created.Add(instance);
+            return instance;
         }
     }
 }

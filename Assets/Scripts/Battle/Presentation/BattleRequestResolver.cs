@@ -38,6 +38,7 @@ public static class BattleRequestResolver
 
             setup.PlayerDeck = BuildPlayerDeck(definition);
             setup.EnemyDeck = new BattleDeck(definition.Deck).ToArray();
+            setup.EnemyAiProfile = definition.AiProfile;
         }
         else
         {
@@ -53,6 +54,7 @@ public static class BattleRequestResolver
             setup.Seed = debugSeed != 0 ? debugSeed : GenerateSeed();
             setup.PlayerDeck = BuildPlayerDeck(definition);
             setup.EnemyDeck = new BattleDeck(definition.Deck).ToArray();
+            setup.EnemyAiProfile = definition.AiProfile;
 
             Debug.LogWarning("[Battle] No story battle request; running debug battle.");
         }
@@ -72,13 +74,13 @@ public static class BattleRequestResolver
         if (catalog != null && catalog.TryGet(enemyId, out so) && so != null)
         {
             BattleDeck deck = new BattleDeck(so.deck);
-            if (deck.IsValid(BattleConfig.Default.MinDeckSize))
+            if (deck.Count == BattleConfig.Default.DeckSize)
             {
                 return so.ToDefinition();
             }
 
-            Debug.LogWarning("[Battle] Enemy '" + enemyId + "' deck has fewer than "
-                             + BattleConfig.Default.MinDeckSize + " cards; falling back.");
+            Debug.LogWarning("[Battle] Enemy '" + enemyId + "' deck must contain exactly "
+                             + BattleConfig.Default.DeckSize + " cards; falling back.");
         }
 
         BattleEnemyDefinition coreDefinition;
@@ -98,13 +100,13 @@ public static class BattleRequestResolver
         if (definition != null && definition.HasPlayerDeck)
         {
             BattleDeck special = new BattleDeck(definition.PlayerDeck);
-            if (special.IsValid(BattleConfig.Default.MinDeckSize))
+            if (special.Count == BattleConfig.Default.DeckSize)
             {
                 return special.ToArray();
             }
 
             Debug.LogWarning("[Battle] Player deck override for '" + definition.Id
-                             + "' has fewer than " + BattleConfig.Default.MinDeckSize
+                             + "' must contain exactly " + BattleConfig.Default.DeckSize
                              + " cards; using the default player deck.");
         }
 

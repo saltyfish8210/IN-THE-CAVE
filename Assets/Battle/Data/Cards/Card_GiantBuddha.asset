@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 8
   displayName: GIANT BUDDHA
-  aiRole: 1
-  aiPriority: 0
+  strengthSource: 2
+  constantStrength: 0
+  strengthBonus: 0
+  effectKind: 6
+  effectMagnitude: 0
+  isBuddhaClass: 1
+  isPlaceholder: 0
+  effectDescription: owner gains 2 FAITH before strength is calculated
   backgroundColor: {r: 0.86, g: 0.72, b: 0.36, a: 1}
-  soloDescription: self +1 FAITH
+  behaviorConfigured: 1

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f87eee648fde35a4b94f5c918d857008, type: 3}
+  m_Name: Card_Cave
+  m_EditorClassIdentifier: 
+  kind: 5
+  displayName: CAVE
+  strengthSource: 1
+  constantStrength: 0
+  strengthBonus: 0
+  effectKind: 3
+  effectMagnitude: 0
+  isBuddhaClass: 1
+  isPlaceholder: 0
+  effectDescription: swaps the winner and loser of this pair
+  backgroundColor: {r: 0.3, g: 0.22, b: 0.38, a: 1}
+  behaviorConfigured: 1

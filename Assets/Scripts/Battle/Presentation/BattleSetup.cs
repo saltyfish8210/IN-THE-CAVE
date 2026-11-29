@@ -10,4 +10,5 @@ public sealed class BattleSetup
     public int Seed;
     public CardKind[] PlayerDeck;
     public CardKind[] EnemyDeck;
+    public BattleEnemyAiProfile EnemyAiProfile;
 }

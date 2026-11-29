@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using InTheCave.Battle.Core;
@@ -8,9 +9,9 @@ using UnityEngine;
 using UnityEngine.Networking;
 
 /// <summary>
-/// DeepSeek 驱动的敌人决策 transport。
-/// prompt/解析在 InTheCave.Battle.DeepSeek；失败、超时、格式错误都会回退本地 AI。
-/// API Key 只从环境变量或 persistentDataPath/deepseek_key.txt 读取，绝不写进工程。
+/// DeepSeek 驱动的敌人顺序决策 transport。
+/// 每局一次请求；失败/超时/非法响应都回退本地 ChooseOrder。
+/// API Key 只从环境变量或 persistentDataPath/deepseek_key.txt 读取。
 /// </summary>
 public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionProvider
 {
@@ -51,6 +52,8 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
     private DeepSeekSettings _settings;
     private IBattleDecisionProvider _fallback;
     private CardCatalog _cards;
+    private BattleConfig _config;
+    private BattleEnemyAiProfile _profile;
     private string _systemPrompt;
     private bool _enabled;
     private bool _fallbackNotified;
@@ -93,13 +96,17 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
     public void Initialize(
         DeepSeekSettings settings,
         IBattleDecisionProvider fallback,
-        CardCatalog cards = null)
+        CardCatalog cards = null,
+        BattleConfig config = null,
+        BattleEnemyAiProfile profile = null)
     {
         _settings = settings;
         _cards = cards ?? CardCatalog.Default;
-        _fallback = fallback ?? new LocalBattleAiProvider(_cards);
-        _systemPrompt = DeepSeekPromptBuilder.BuildSystemPrompt(
-            _cards, BattleRuleCatalog.Default);
+        _config = config ?? BattleConfig.Default;
+        _profile = profile;
+        _fallback = fallback ?? new LocalBattleAiProvider(
+            _cards, _config, CardEffectRegistry.Default, 0, _profile);
+        _systemPrompt = DeepSeekPromptBuilder.BuildSystemPrompt(_cards, _config, _profile);
         _enabled = settings != null && !string.IsNullOrEmpty(settings.ApiKey);
         _fallbackNotified = false;
 
@@ -114,15 +121,15 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
         }
     }
 
-    public void RequestCardDecision(
+    public void RequestOrderDecision(
         BattleAiView publicView,
-        BattleDecisionContext context,
-        Action<int> onDecided)
+        BattleOrderContext context,
+        Action<IReadOnlyList<int>> onDecided)
     {
         if (!_enabled)
         {
             NotifyFallback("not configured");
-            _fallback.RequestCardDecision(publicView, context, onDecided);
+            _fallback.RequestOrderDecision(publicView, context, onDecided);
             return;
         }
 
@@ -131,14 +138,15 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
 
     private IEnumerator RequestDecision(
         BattleAiView publicView,
-        BattleDecisionContext context,
-        Action<int> onDecided)
+        BattleOrderContext context,
+        Action<IReadOnlyList<int>> onDecided)
     {
-        string userPrompt = DeepSeekPromptBuilder.BuildUserPrompt(
-            context, _settings.IncludeHiddenInformation, _cards);
+        string userPrompt = DeepSeekPromptBuilder.BuildUserPrompt(context, _cards);
         string body = BuildRequestBody(userPrompt);
 
-        int decision = BattleAi.ChooseCardIndex(publicView, _cards);
+        int handCount = publicView.OwnHand.Count;
+        int[] decision = ToOrder(BattleAi.ChooseOrder(
+            publicView, _config, _cards, CardEffectRegistry.Default, null, _profile), handCount);
         bool parsed = false;
         string parsedContent = null;
 
@@ -150,7 +158,6 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
             request.SetRequestHeader("Authorization", "Bearer " + _settings.ApiKey);
             request.timeout = Mathf.Max(1, Mathf.RoundToInt(_settings.TimeoutSeconds));
 
-            // C# 迭代器不能在 try/catch 中 yield；网络请求放在 try 外，解析在 yield 后的 try 里。
             yield return request.SendWebRequest();
 
             if (request.result != UnityWebRequest.Result.Success)
@@ -164,17 +171,17 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
                 try
                 {
                     string content = ExtractContent(request.downloadHandler.text);
-                    int index;
+                    int[] order;
                     if (!string.IsNullOrEmpty(content)
-                        && DeepSeekDecisionParser.TryParseDecision(content, publicView, out index))
+                        && DeepSeekDecisionParser.TryParseOrder(content, handCount, out order))
                     {
-                        decision = index;
+                        decision = order;
                         parsed = true;
                         parsedContent = content;
                     }
                     else
                     {
-                        Debug.LogWarning("[DeepSeek] invalid decision '" + Truncate(content)
+                        Debug.LogWarning("[DeepSeek] invalid order '" + Truncate(content)
                                          + "' -> local AI fallback");
                         NotifyFallback("invalid response");
                     }
@@ -190,11 +197,11 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
 
         if (parsed)
         {
-            Debug.Log("[DeepSeek] card index=" + decision
+            Debug.Log("[DeepSeek] order=" + JoinOrder(decision)
                       + " response=" + Truncate(parsedContent));
         }
 
-        onDecided(decision);
+        if (onDecided != null) onDecided(decision);
     }
 
     private string BuildRequestBody(string userPrompt)
@@ -223,6 +230,32 @@ public sealed class DeepSeekBattleAiProvider : MonoBehaviour, IBattleDecisionPro
             return response.choices[0].message.content;
         }
         return null;
+    }
+
+    private static int[] ToOrder(IReadOnlyList<int> order, int handCount)
+    {
+        if (order != null && order.Count == handCount)
+        {
+            int[] copy = new int[order.Count];
+            for (int i = 0; i < order.Count; i++) copy[i] = order[i];
+            if (BattleOrder.IsValid(copy, handCount)) return copy;
+        }
+
+        int[] identity = new int[handCount];
+        for (int i = 0; i < handCount; i++) identity[i] = i;
+        return identity;
+    }
+
+    private static string JoinOrder(int[] order)
+    {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < order.Length; i++)
+        {
+            if (i > 0) sb.Append(",");
+            sb.Append(order[i]);
+        }
+        sb.Append("]");
+        return sb.ToString();
     }
 
     /// <summary>每场战斗只提示一次，避免每回合刷屏。</summary>

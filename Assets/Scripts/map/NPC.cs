@@ -1,3 +1,4 @@
+using InTheCave.Battle.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
@@ -108,6 +109,13 @@ public class NPCInteract : MonoBehaviour
     // =======================
     public void TriggerBattleWinMain()
     {
+        if (GameState.Instance == null || GameState.Instance.story == null
+            || !BattleStoryResultPolicy.Passes(GameState.Instance.story.lastBattleOutcome))
+        {
+            Debug.LogWarning("[NPCInteract] Ignoring TriggerBattleWinMain: last outcome is not PlayerWin.");
+            return;
+        }
+
         GameState.Instance.story.battleWon = true;
         GameState.Instance.story.battleLostOnce = false;
         currentStage = NPCStoryStage.BattleWinMain;
@@ -115,6 +123,13 @@ public class NPCInteract : MonoBehaviour
 
     public void TriggerBattleLose()
     {
+        if (GameState.Instance == null || GameState.Instance.story == null
+            || !BattleStoryResultPolicy.Fails(GameState.Instance.story.lastBattleOutcome))
+        {
+            Debug.LogWarning("[NPCInteract] Ignoring TriggerBattleLose: last outcome is not a defeat.");
+            return;
+        }
+
         GameState.Instance.story.battleLostOnce = true;
         GameState.Instance.story.battleWon = false;
         currentStage = NPCStoryStage.BattleLose;
@@ -128,14 +143,14 @@ public class NPCInteract : MonoBehaviour
         var story = GameState.Instance.story;
         bool isResultTarget = story.lastBattleNpcId == npcId;
 
-        if (story.battleWon && isResultTarget)
+        if (BattleStoryResultPolicy.Passes(story.lastBattleOutcome) && isResultTarget)
         {
             currentStage = NPCStoryStage.BattleWinMain;
             PlayDialog("BattleWinMain");
             return;
         }
 
-        if (story.battleLostOnce && isResultTarget)
+        if (BattleStoryResultPolicy.Fails(story.lastBattleOutcome) && isResultTarget)
         {
             currentStage = NPCStoryStage.BattleLose;
             PlayDialog("BattleLose");
@@ -232,6 +247,7 @@ public class NPCInteract : MonoBehaviour
         // 清除上一场战斗的结果，避免中途返回时误触发上场的胜负对话
         GameState.Instance.story.battleWon = false;
         GameState.Instance.story.battleLostOnce = false;
+        GameState.Instance.story.lastBattleOutcome = BattleOutcome.None;
         // 新战斗：敌人显示名 + 牌组键；剧情路由 id 仍由 StoryFlags.lastBattleNpcId 负责
         string enemyId = string.IsNullOrEmpty(battleEnemyId) ? npcId : battleEnemyId;
         GameState.Instance.battleRequest = new BattleRequest(npcName, enemyId, isFinalBattle, 0);
@@ -333,6 +349,7 @@ public class NPCInteract : MonoBehaviour
 
         GameState.Instance.story.battleWon = false;
         GameState.Instance.story.battleLostOnce = false;
+        GameState.Instance.story.lastBattleOutcome = BattleOutcome.None;
         GameState.Instance.story.lastBattleNpcId = string.Empty;
     }
 

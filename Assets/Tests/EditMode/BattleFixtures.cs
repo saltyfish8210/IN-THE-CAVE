@@ -3,87 +3,103 @@ using InTheCave.Battle.Core;
 
 namespace InTheCave.Battle.Tests
 {
-    /// <summary>共享测试构造，避免每个测试文件重复 CreateEngine/Repeat/Confirm。</summary>
     internal static class BattleFixtures
     {
-        public static CardKind[] Repeat(CardKind kind, int count)
+        public static readonly CardKind[] PlayerDeck =
         {
-            CardKind[] cards = new CardKind[count];
-            for (int i = 0; i < count; i++) cards[i] = kind;
-            return cards;
-        }
+            CardKind.Person, CardKind.Person,
+            CardKind.Statue, CardKind.Statue,
+            CardKind.Corpse
+        };
+
+        public static readonly CardKind[] EnemyDeck =
+        {
+            CardKind.Person, CardKind.Person,
+            CardKind.Statue, CardKind.Statue,
+            CardKind.Fool
+        };
+
+        public static BattleConfig Config { get { return BattleConfig.Default; } }
+        public static CardCatalog Cards { get { return CardCatalog.Default; } }
+        public static CardEffectRegistry Effects { get { return CardEffectRegistry.Default; } }
 
         public static BattleEngine CreateEngine(int seed = 12345)
         {
             return new BattleEngine(
                 BattleConfig.Default,
                 seed,
-                BattleContent.PlayerDeck,
-                BattleContent.GetEnemyDefinition("the stupid").Deck);
+                PlayerDeck,
+                EnemyDeck,
+                "The Stupid",
+                CardCatalog.Default,
+                CardEffectRegistry.Default);
         }
 
-        /// <summary>用固定手牌/牌堆创建引擎，替代 500 次 seed 搜索。</summary>
         public static BattleEngine CreateEngineWithDeal(
             CardKind[] playerHand,
-            CardKind[] playerDraw,
+            CardKind[] playerUnused,
             CardKind[] enemyHand,
-            CardKind[] enemyDraw,
-            int seed = 12345)
+            CardKind[] enemyUnused,
+            int seed = 12345,
+            BattleConfig config = null)
         {
-            CardKind[] playerDeck = Concat(playerHand, playerDraw);
-            CardKind[] enemyDeck = Concat(enemyHand, enemyDraw);
-
-            FixedBattleDealer dealer = new FixedBattleDealer(
-                BattleConfig.Default, playerHand, playerDraw, enemyHand, enemyDraw);
-
             return new BattleEngine(
-                BattleConfig.Default,
+                config ?? BattleConfig.Default,
                 seed,
-                playerDeck,
-                enemyDeck,
-                CardEffectCatalog.Default,
-                dealer);
+                PlayerDeck,
+                EnemyDeck,
+                CardEffectRegistry.Default,
+                new FixedBattleDealer(playerHand, playerUnused, enemyHand, enemyUnused),
+                "The Stupid",
+                CardCatalog.Default);
         }
 
-        public static void PlayTurn(BattleEngine engine)
+        public static bool LockIdentity(BattleEngine engine)
         {
-            engine.CommitCard(BattleSide.Player, 0);
-            engine.CommitCard(BattleSide.Enemy, 0);
-            engine.ResolveTurn();
-            engine.Continue();
+            return engine.TryLockOrder(BattleSide.Player, new[] { 0, 1, 2 })
+                   && engine.TryLockOrder(BattleSide.Enemy, new[] { 0, 1, 2 });
         }
 
-        private static CardKind[] Concat(CardKind[] first, CardKind[] second)
+        public static void ResolveAll(BattleEngine engine)
         {
-            List<CardKind> cards = new List<CardKind>(first.Length + second.Length);
-            cards.AddRange(first);
-            cards.AddRange(second);
-            return cards.ToArray();
+            while (engine.CanResolveNextPair)
+            {
+                engine.ResolveNextPair();
+            }
+        }
+
+        public static void PlayRound(BattleEngine engine)
+        {
+            LockIdentity(engine);
+            ResolveAll(engine);
+        }
+
+        public static CardKind[] Repeat(CardKind kind, int count)
+        {
+            CardKind[] result = new CardKind[count];
+            for (int i = 0; i < count; i++) result[i] = kind;
+            return result;
         }
     }
 
-    /// <summary>测试专用发牌器：首轮使用精确手牌/牌堆，后续轮次回退正常洗牌。</summary>
     internal sealed class FixedBattleDealer : BattleDealer
     {
         private readonly CardKind[] _playerHand;
-        private readonly CardKind[] _playerDraw;
+        private readonly CardKind[] _playerUnused;
         private readonly CardKind[] _enemyHand;
-        private readonly CardKind[] _enemyDraw;
-        private bool _dealtPlayer;
-        private bool _dealtEnemy;
+        private readonly CardKind[] _enemyUnused;
 
         public FixedBattleDealer(
-            BattleConfig config,
             CardKind[] playerHand,
-            CardKind[] playerDraw,
+            CardKind[] playerUnused,
             CardKind[] enemyHand,
-            CardKind[] enemyDraw)
-            : base(config)
+            CardKind[] enemyUnused)
+            : base(BattleConfig.Default)
         {
             _playerHand = playerHand;
-            _playerDraw = playerDraw;
+            _playerUnused = playerUnused;
             _enemyHand = enemyHand;
-            _enemyDraw = enemyDraw;
+            _enemyUnused = enemyUnused;
         }
 
         internal override void Deal(
@@ -91,26 +107,16 @@ namespace InTheCave.Battle.Tests
             IReadOnlyList<CardKind> template,
             BattleRng rng)
         {
-            if (state.Side == BattleSide.Player && !_dealtPlayer)
+            if (state.Side == BattleSide.Player)
             {
-                Fill(state, _playerHand, _playerDraw);
-                _dealtPlayer = true;
-                return;
+                state.HandList.AddRange(_playerHand);
+                state.UnusedList.AddRange(_playerUnused);
             }
-            if (state.Side == BattleSide.Enemy && !_dealtEnemy)
+            else
             {
-                Fill(state, _enemyHand, _enemyDraw);
-                _dealtEnemy = true;
-                return;
+                state.HandList.AddRange(_enemyHand);
+                state.UnusedList.AddRange(_enemyUnused);
             }
-
-            base.Deal(state, template, rng);
-        }
-
-        private static void Fill(BattleSideState state, CardKind[] hand, CardKind[] draw)
-        {
-            state.HandList.AddRange(hand);
-            state.DrawPileList.AddRange(draw);
         }
     }
 }

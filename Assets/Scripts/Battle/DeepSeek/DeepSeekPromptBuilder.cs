@@ -5,70 +5,71 @@ using InTheCave.Battle.Core;
 namespace InTheCave.Battle.DeepSeek
 {
     /// <summary>
-    /// 纯 C# 的 prompt 构造。规则段从 BattleRuleCatalog/CardCatalog 生成，
-    /// 新增卡牌或规则会自动进入 prompt。
+    /// 纯 C# 的 prompt 构造。规则和卡牌描述来自 Core 的 CardCatalog；
+    /// 双方手牌公开，顺序永远隐藏。
     /// </summary>
     public static class DeepSeekPromptBuilder
     {
-        public static string BuildSystemPrompt(CardCatalog cards, BattleRuleCatalog rules)
+        public static string BuildSystemPrompt(
+            CardCatalog cards,
+            BattleConfig config,
+            BattleEnemyAiProfile profile = null)
         {
+            CardCatalog catalog = cards ?? CardCatalog.Default;
+            BattleConfig battle = config ?? BattleConfig.Default;
+
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("You are the enemy AI in a card duel game. Reply with JSON only.");
-            sb.AppendLine("Resources: HOPE starts at 2 (max 3), FAITH starts at 3 (max 3).");
-            sb.AppendLine("The battle ends when a side has both HOPE 0 and FAITH 0.");
-            sb.AppendLine("If FAITH would drop to 0 or below: if HOPE > 0, lose 1 HOPE and reset FAITH to 3; if HOPE is 0, HOPE and FAITH both become 0.");
-            sb.AppendLine("If FAITH would exceed 3: gain 1 HOPE, then FAITH restarts from 0 with any points beyond the first overflow point (e.g. FAITH 3 + 1 -> HOPE +1, FAITH 0; FAITH 3 + 2 -> HOPE +1, FAITH 1).");
-            sb.AppendLine("At the end of every round, both sides lose 1 FAITH (before the next deal).");
-            sb.AppendLine("Cards: " + JoinCardNames(cards) + ".");
-            sb.AppendLine("Rules:");
-            foreach (KeyValuePair<string, string> entry in rules.All)
+            if (profile != null && !string.IsNullOrEmpty(profile.PersonalityPrompt))
             {
-                sb.AppendLine("- " + entry.Value);
+                sb.AppendLine("Your personality/strategy: " + profile.PersonalityPrompt);
             }
-            sb.AppendLine("- All other pairs do nothing.");
-            sb.AppendLine("Resolution order: single-card effects resolve first, then the pair rule. Cards are never replaced or redrawn.");
-            sb.AppendLine("Each turn: choose a hand index; both sides play simultaneously.");
+            sb.AppendLine("HOPE and FAITH start at " + battle.StartingHope + "/" + battle.StartingFaith
+                          + " and cap at " + battle.MaxHope + "/" + battle.MaxFaith + ".");
+            sb.AppendLine("Each round: each side shuffles its " + battle.DeckSize
+                          + "-card deck, draws " + battle.HandSize
+                          + " cards, and BOTH hands are revealed to the opponent.");
+            sb.AppendLine("Each side then secretly chooses a permutation (order) of its hand indices. Both orders are revealed after both lock; order cannot change.");
+            sb.AppendLine("The three pairs resolve sequentially in the locked order. HOPE/FAITH change after each pair, so a card's strength can change between pairs.");
+            sb.AppendLine("Strength: MORTAL uses current HOPE; CHILD uses current HOPE + 1; STATUE uses current FAITH; CORPSE uses constant 1; FOOL uses constant 3; BUDDHA HEAD uses current FAITH; CAVE uses current HOPE; PEACE uses constant 1; GIANT BUDDHA uses current FAITH; RESOLUTE uses 2 plus 1 for each previous play this battle.");
+            sb.AppendLine("All card effects trigger before strength is calculated. CORPSE loses 1 FAITH itself, always beats Buddha-class cards (STATUE, BUDDHA HEAD, GIANT BUDDHA, CAVE), and a losing Buddha-class opponent loses 1 HOPE instead of 2 FAITH. CHILD loses to CORPSE regardless of strength. BUDDHA HEAD makes the opponent lose 1 FAITH before strength. CAVE swaps the winner and loser of the pair (a tie stays a tie). PEACE reduces base FAITH loss by 1 for both sides this pair. GIANT BUDDHA gains 2 FAITH before strength (capped at 5). RESOLUTE gains +1 strength for each previous play this battle and reduces its own FAITH loss by 1 when it loses or ties.");
+            sb.AppendLine("Pair result: higher strength wins; equal strength is a tie. The loser loses "
+                          + battle.PairLoserFaithLoss + " FAITH; on a tie both sides lose "
+                          + battle.PairTieFaithLoss + " FAITH; the winner loses nothing.");
+            sb.AppendLine("If FAITH would drop to 0 or below: lose 1 HOPE and refill FAITH to "
+                          + battle.MaxFaith + ". If HOPE reaches 0, that side loses immediately; if both reach 0 at the same check, the battle is a draw.");
+            sb.AppendLine("FAITH increases are capped at 5; there is no overflow and no end-of-round FAITH loss.");
+            sb.AppendLine("Cards:");
+            foreach (CardDefinition definition in catalog.All)
+            {
+                sb.AppendLine("- " + DescribeCard(definition));
+            }
+            sb.AppendLine("Return JSON only: {\"order\": [a, b, c]} where the array is a permutation of your hand indices (each index exactly once).");
             return sb.ToString();
         }
 
         public static string BuildUserPrompt(
-            BattleDecisionContext context,
-            bool includeHiddenInformation,
+            BattleOrderContext context,
             CardCatalog cards = null)
         {
             CardCatalog catalog = cards ?? CardCatalog.Default;
 
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("Phase: CARD");
-            sb.AppendLine("Round " + context.RoundNumber + " / Turn " + context.TurnNumber
-                          + " of " + context.TurnsPerRound);
+            sb.AppendLine("Round " + context.RoundNumber + ".");
             sb.AppendLine("You are the " + (context.Side == BattleSide.Player ? "PLAYER" : "ENEMY") + ".");
-            sb.AppendLine("Your HOPE " + context.OwnHope + ", FAITH " + context.OwnFaith
-                          + "; opponent HOPE " + context.OpponentHope + ", FAITH " + context.OpponentFaith + ".");
-            sb.AppendLine("Your hand: " + Join(context.OwnHand, catalog));
+            sb.AppendLine("Your HOPE " + context.OwnHope + "/" + context.MaxHope
+                          + ", FAITH " + context.OwnFaith + "/" + context.MaxFaith
+                          + "; opponent HOPE " + context.OpponentHope + "/" + context.MaxHope
+                          + ", FAITH " + context.OpponentFaith + "/" + context.MaxFaith + ".");
+            sb.AppendLine("Your hand (public): " + DescribeHand(context.OwnHand, catalog));
+            sb.AppendLine("Opponent hand (public): " + DescribeHand(context.OpponentHand, catalog));
             sb.AppendLine("Your deck composition: " + Join(context.OwnDeck, catalog));
-            sb.AppendLine("Your played cards: " + Join(context.OwnPlayed, catalog));
-            sb.AppendLine("Your public discards: " + Join(context.OwnDiscards, catalog));
             sb.AppendLine("Opponent deck composition: " + Join(context.OpponentDeck, catalog));
-            sb.AppendLine("Opponent played cards: " + Join(context.OpponentPlayed, catalog));
-            sb.AppendLine("Opponent public discards: " + Join(context.OpponentDiscards, catalog));
-            sb.AppendLine("Opponent hand count: " + context.OpponentHandCount
-                          + "; your draw pile count: " + context.OwnDrawPileCount);
-
-            if (includeHiddenInformation)
-            {
-                sb.AppendLine("HIDDEN opponent hand: " + Join(context.OpponentHand, catalog));
-                sb.AppendLine("HIDDEN your draw pile: " + Join(context.OwnDrawPile, catalog));
-                sb.AppendLine("HIDDEN opponent draw pile: " + Join(context.OpponentDrawPile, catalog));
-            }
-
-            sb.AppendLine("Legal card indices:");
-            for (int i = 0; i < context.OwnHand.Count; i++)
-            {
-                sb.AppendLine("  " + i + " = " + BattleText.KindName(context.OwnHand[i], catalog));
-            }
-            sb.AppendLine("Return JSON only: {\"card_index\": <int>}");
-
+            sb.AppendLine("Your RESOLUTE plays this battle: " + context.OwnResolutePlays
+                          + "; opponent: " + context.OpponentResolutePlays + ".");
+            sb.AppendLine("Choose an order for your hand. Legal hand indices are 0 to "
+                          + (context.OwnHand.Count - 1) + "; each index must appear exactly once.");
+            sb.AppendLine("Return JSON only: {\"order\": [...]}");
             return sb.ToString();
         }
 
@@ -85,14 +86,30 @@ namespace InTheCave.Battle.DeepSeek
             return sb.ToString();
         }
 
-        private static string JoinCardNames(CardCatalog cards)
+        private static string DescribeHand(IReadOnlyList<CardKind> cards, CardCatalog catalog)
+        {
+            if (cards == null || cards.Count == 0) return "-";
+
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (i > 0) sb.Append("; ");
+                sb.Append(i).Append(" = ").Append(BattleText.KindName(cards[i], catalog));
+            }
+            return sb.ToString();
+        }
+
+        private static string DescribeCard(CardDefinition definition)
         {
             StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < cards.All.Count; i++)
-            {
-                if (i > 0) sb.Append(", ");
-                sb.Append(cards.All[i].DisplayName);
-            }
+            sb.Append(definition.DisplayName)
+              .Append(" — STR: ").Append(definition.StrengthDescription)
+              .Append("; EFFECT: ")
+              .Append(string.IsNullOrEmpty(definition.EffectDescription)
+                  ? "none"
+                  : definition.EffectDescription);
+            if (definition.IsBuddhaClass) sb.Append(" [BUDDHA-CLASS]");
+            if (definition.IsPlaceholder) sb.Append(" [EFFECT TBD]");
             return sb.ToString();
         }
     }

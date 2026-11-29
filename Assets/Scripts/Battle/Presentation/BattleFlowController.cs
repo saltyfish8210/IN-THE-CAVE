@@ -1,33 +1,43 @@
 using System.Collections;
+using System.Collections.Generic;
 using InTheCave.Battle.Core;
 using UnityEngine;
 
-/// <summary>驱动 Engine + 决策来源 + View 的唯一 MonoBehaviour。</summary>
+/// <summary>
+/// 驱动 Engine + 顺序决策 + UI 的唯一 MonoBehaviour。
+/// 每局：发牌/公开双方手牌 → 玩家点击交换/锁定 → 敌人 AI 锁定 → 双方顺序揭示
+/// → 自动逐对结算 → RoundEnd → 下一局。
+/// </summary>
 public sealed class BattleFlowController : MonoBehaviour
 {
     private const float DecisionTimeoutSeconds = 30f;
+    private const float PairRevealDelaySeconds = 0.8f;
+    private const float AutoOrderDelaySeconds = 0.8f;
 
     private BattleEngine _engine;
     private IBattleView _view;
     private BattleResultReporter _reporter;
     private IBattleDecisionProvider _enemyProvider;
+    private BattleEnemyAiProfile _enemyAiProfile;
     private bool _autoPlay;
     private bool _initialized;
 
-    private readonly DecisionGate _cardGate = new DecisionGate();
-
-    private int _enemyCardIndex = -1;
-    private bool _enemyCardReady;
-    private int _pendingPlayerCard = -1;
-    private bool _waitingRoundContinue;
+    private readonly DecisionGate _orderGate = new DecisionGate();
+    private bool _playerOrderLocked;
+    private bool _enemyOrderReady;
+    private bool _resolving;
+    private int _stateVersion;
     private Coroutine _autoRoutine;
+    private Coroutine _pairRoutine;
+    private BattleRng _localAiRng;
 
     public void Initialize(
         BattleEngine engine,
         IBattleView view,
         BattleResultReporter reporter,
         IBattleDecisionProvider enemyProvider,
-        bool autoPlay)
+        bool autoPlay,
+        BattleEnemyAiProfile enemyAiProfile = null)
     {
         if (_initialized)
         {
@@ -39,12 +49,15 @@ public sealed class BattleFlowController : MonoBehaviour
         _engine = engine;
         _view = view;
         _reporter = reporter;
-        _enemyProvider = enemyProvider ?? new LocalBattleAiProvider(_engine.Cards);
+        _enemyProvider = enemyProvider ?? new LocalBattleAiProvider(
+            _engine.Cards, _engine.Config, _engine.Effects, _engine.Seed, enemyAiProfile);
+        _enemyAiProfile = enemyAiProfile;
         _autoPlay = autoPlay;
+        _localAiRng = BattleRng.Derive(_engine.Seed, 3);
 
         _engine.EventRaised += OnEngineEvent;
         _enemyProvider.Notice += OnProviderNotice;
-        _view.PlayRequested += OnPlayRequested;
+        _view.OrderLockRequested += OnOrderLockRequested;
         _view.ContinueRequested += OnContinueRequested;
         _view.InspectRequested += OnInspectRequested;
         _view.ReturnToMapRequested += OnReturnToMapRequested;
@@ -56,53 +69,30 @@ public sealed class BattleFlowController : MonoBehaviour
         _view.AppendLog("Enemy AI: " + (string.IsNullOrEmpty(aiName) ? "Unknown" : aiName) + ".");
         _engine.StartBattle();
         UpdateStats();
-        EnterTurnChoose();
+        EnterOrderPhase();
     }
 
     private void Update()
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // 测试快捷键：F9 直接判定玩家获胜并弹出结算。
-        if (Input.GetKeyDown(KeyCode.F9))
-        {
-            ForcePlayerWin();
-        }
+        if (Input.GetKeyDown(KeyCode.F9)) ForceOutcome(BattleOutcome.PlayerWin);
+        if (Input.GetKeyDown(KeyCode.F10)) ForceOutcome(BattleOutcome.EnemyWin);
+        if (Input.GetKeyDown(KeyCode.F11)) ForceOutcome(BattleOutcome.Draw);
 #endif
-    }
-
-    private void ForcePlayerWin()
-    {
-        if (_engine == null)
-        {
-            return;
-        }
-
-        StopAuto();
-        _cardGate.Invalidate();
-
-        if (_engine.ForceOutcome(BattleOutcome.PlayerWin))
-        {
-            ShowGameOver();
-        }
     }
 
     private void OnDestroy()
     {
-        _cardGate.Invalidate();
+        _orderGate.Invalidate();
         StopAuto();
+        StopPairRoutine();
         StopAllCoroutines();
 
-        if (_engine != null)
-        {
-            _engine.EventRaised -= OnEngineEvent;
-        }
-        if (_enemyProvider != null)
-        {
-            _enemyProvider.Notice -= OnProviderNotice;
-        }
+        if (_engine != null) _engine.EventRaised -= OnEngineEvent;
+        if (_enemyProvider != null) _enemyProvider.Notice -= OnProviderNotice;
         if (_view != null)
         {
-            _view.PlayRequested -= OnPlayRequested;
+            _view.OrderLockRequested -= OnOrderLockRequested;
             _view.ContinueRequested -= OnContinueRequested;
             _view.InspectRequested -= OnInspectRequested;
             _view.ReturnToMapRequested -= OnReturnToMapRequested;
@@ -131,148 +121,171 @@ public sealed class BattleFlowController : MonoBehaviour
         }
     }
 
-    private void EnterTurnChoose()
+    private void EnterOrderPhase()
     {
+        StopPairRoutine();
         StopAuto();
-        _enemyCardIndex = -1;
-        _enemyCardReady = false;
-        _pendingPlayerCard = -1;
+        _stateVersion++;
+        _playerOrderLocked = false;
+        _enemyOrderReady = false;
+        _resolving = false;
 
         UpdateStats();
-        _view.ShowChoosePhase(_engine.GetHand(BattleSide.Player));
+        _view.ShowOrderChoose(
+            _engine.GetHand(BattleSide.Player),
+            _engine.GetHand(BattleSide.Enemy),
+            false);
 
-        int epoch = _cardGate.Begin();
-        _enemyProvider.RequestCardDecision(
+        int epoch = _orderGate.Begin();
+        _enemyProvider.RequestOrderDecision(
             _engine.CreateAiView(BattleSide.Enemy),
-            _engine.CreateDecisionContext(BattleSide.Enemy),
-            index => OnEnemyCardDecided(epoch, index));
+            _engine.CreateOrderContext(BattleSide.Enemy),
+            order => OnEnemyOrderDecided(epoch, order));
 
-        if (!_enemyCardReady)
+        if (!_enemyOrderReady)
         {
-            StartCoroutine(DecisionTimeoutRoutine(_cardGate, epoch));
+            StartCoroutine(DecisionTimeoutRoutine(_orderGate, epoch));
         }
 
         if (_autoPlay)
         {
-            StartAuto(AutoTurnRoutine());
+            StartAuto(AutoOrderRoutine());
         }
     }
 
-    private void OnEnemyCardDecided(int epoch, int index)
+    private void OnEnemyOrderDecided(int epoch, IReadOnlyList<int> order)
     {
-        if (!_cardGate.TrySettle(epoch))
+        if (!_orderGate.TrySettle(epoch))
         {
             return;
         }
-        ApplyEnemyCardDecision(index);
+        ApplyEnemyOrder(order);
     }
 
-    private void ApplyEnemyCardDecision(int index)
+    private void ApplyEnemyOrder(IReadOnlyList<int> order)
     {
-        if (_engine.Phase != BattlePhase.TurnChoose)
+        if (_engine.Phase != BattlePhase.OrderChoose)
         {
             return;
         }
 
-        _enemyCardIndex = NormalizeCardIndex(index);
-        _enemyCardReady = true;
+        int[] normalized = NormalizeOrder(BattleSide.Enemy, order);
+        _enemyOrderReady = true;
 
-        if (_pendingPlayerCard >= 0)
+        if (!_engine.TryLockOrder(BattleSide.Enemy, normalized))
         {
-            int pending = _pendingPlayerCard;
-            _pendingPlayerCard = -1;
-            ResolveWithPlayerCard(pending);
+            return;
+        }
+
+        if (_engine.AreOrdersRevealed)
+        {
+            EnterOrdersRevealed();
+        }
+        else if (!_playerOrderLocked)
+        {
+            _view.ShowMessage("Enemy has locked an order. Choose yours.");
         }
     }
 
-    private void OnPlayRequested(int handIndex)
+    private void OnOrderLockRequested(IReadOnlyList<int> order)
     {
-        if (_engine.Phase != BattlePhase.TurnChoose)
+        if (_playerOrderLocked || _engine.Phase != BattlePhase.OrderChoose)
         {
-            return;
-        }
-        if (handIndex < 0 || handIndex >= _engine.Player.HandCount)
-        {
-            _view.ShowMessage("Invalid card selection.");
             return;
         }
 
-        if (!_enemyCardReady)
+        int[] normalized = NormalizeOrder(BattleSide.Player, order);
+        if (!_engine.TryLockOrder(BattleSide.Player, normalized))
         {
-            _pendingPlayerCard = handIndex;
-            _view.ShowEnemyThinking();
+            _view.ShowMessage("Invalid order.");
             return;
         }
 
-        ResolveWithPlayerCard(handIndex);
+        _playerOrderLocked = true;
+        _view.ShowPlayerOrderLocked(normalized);
+
+        if (_engine.AreOrdersRevealed)
+        {
+            EnterOrdersRevealed();
+        }
     }
 
-    private void ResolveWithPlayerCard(int handIndex)
+    private void EnterOrdersRevealed()
     {
-        if (_engine.Phase != BattlePhase.TurnChoose)
+        if (_resolving)
         {
             return;
         }
 
-        int enemyIndex = _enemyCardIndex;
-        if (enemyIndex < 0 || enemyIndex >= _engine.Enemy.HandCount)
-        {
-            enemyIndex = NormalizeCardIndex(-1);
-        }
-
-        if (!_engine.TryCommitBoth(handIndex, enemyIndex))
-        {
-            _view.ShowMessage("Invalid card selection.");
-            return;
-        }
-
+        _resolving = true;
+        StopPairRoutine();
         StopAuto();
-        TurnResult result = _engine.ResolveTurn();
-        UpdateStats();
-        _view.ShowReveal(result.PlayerCard, result.EnemyCard);
-        _view.ShowTurnResult(result);
+        _stateVersion++;
+        _orderGate.Invalidate();
 
-        if (_autoPlay)
+        UpdateStats();
+        _view.ShowOrdersRevealed(
+            _engine.GetRevealedOrder(BattleSide.Player),
+            _engine.GetRevealedOrder(BattleSide.Enemy),
+            _engine.GetHand(BattleSide.Player),
+            _engine.GetHand(BattleSide.Enemy));
+
+        _pairRoutine = StartCoroutine(ResolvePairsRoutine());
+    }
+
+    private IEnumerator ResolvePairsRoutine()
+    {
+        while (_engine.CanResolveNextPair)
         {
-            StartAuto(AutoContinueRoutine());
+            PairResolution pair = _engine.ResolveNextPair();
+            UpdateStats();
+            _view.ShowPairResolution(pair);
+            _view.SetRoundPair(_engine.RoundNumber, pair.PairNumber, _engine.Config.HandSize);
+
+            if (_engine.Phase == BattlePhase.BattleEnded)
+            {
+                _resolving = false;
+                _pairRoutine = null;
+                ShowGameOver();
+                yield break;
+            }
+
+            if (_engine.Phase == BattlePhase.RoundEnd)
+            {
+                _resolving = false;
+                _pairRoutine = null;
+                UpdateStats();
+                _view.ShowRoundEnd(_engine.RoundNumber);
+                if (_autoPlay)
+                {
+                    StartAuto(AutoContinueRoundRoutine());
+                }
+                yield break;
+            }
+
+            yield return new WaitForSecondsRealtime(PairRevealDelaySeconds);
         }
+
+        _resolving = false;
+        _pairRoutine = null;
     }
 
     private void OnContinueRequested()
     {
-        StopAuto();
-
-        if (_waitingRoundContinue)
+        if (_resolving)
         {
-            _waitingRoundContinue = false;
+            return;
+        }
+
+        if (_engine.Phase == BattlePhase.RoundEnd)
+        {
             _engine.BeginNextRound();
-            EnterTurnChoose();
-            return;
-        }
-
-        if (_engine.Phase != BattlePhase.TurnResolved)
-        {
-            return;
-        }
-
-        _engine.Continue();
-
-        if (_engine.Phase == BattlePhase.TurnChoose)
-        {
-            EnterTurnChoose();
-        }
-        else if (_engine.Phase == BattlePhase.RoundEnd)
-        {
-            _waitingRoundContinue = true;
             UpdateStats();
-            _view.ShowRoundEnd(_engine.RoundNumber);
-
-            if (_autoPlay)
-            {
-                StartAuto(AutoContinueRoutine());
-            }
+            EnterOrderPhase();
+            return;
         }
-        else if (_engine.Phase == BattlePhase.BattleEnded)
+
+        if (_engine.Phase == BattlePhase.BattleEnded)
         {
             ShowGameOver();
         }
@@ -283,17 +296,16 @@ public sealed class BattleFlowController : MonoBehaviour
         DeckInspectionInfo info = new DeckInspectionInfo
         {
             Cards = _engine.Cards,
+            Config = _engine.Config,
             EnemyName = _engine.EnemyDisplayName,
+            RoundNumber = _engine.RoundNumber,
             PlayerDeck = _engine.GetDeckComposition(BattleSide.Player),
             EnemyDeck = _engine.GetDeckComposition(BattleSide.Enemy),
-            PlayerPlayed = _engine.GetPlayedCards(BattleSide.Player),
-            EnemyPlayed = _engine.GetPlayedCards(BattleSide.Enemy),
-            PlayerDiscards = _engine.GetPublicDiscards(BattleSide.Player),
-            EnemyDiscards = _engine.GetPublicDiscards(BattleSide.Enemy),
-            PlayerHandCount = _engine.Player.HandCount,
-            EnemyHandCount = _engine.Enemy.HandCount,
-            PlayerDrawCount = _engine.Player.DrawPileCount,
-            EnemyDrawCount = _engine.Enemy.DrawPileCount
+            PlayerHand = _engine.GetHand(BattleSide.Player),
+            EnemyHand = _engine.GetHand(BattleSide.Enemy),
+            PlayerUnused = _engine.GetUnusedCards(BattleSide.Player),
+            EnemyUnused = _engine.GetUnusedCards(BattleSide.Enemy),
+            Pairs = _engine.ResolvedPairs
         };
 
         _view.ShowDeckInspection(info);
@@ -307,6 +319,8 @@ public sealed class BattleFlowController : MonoBehaviour
     private void ShowGameOver()
     {
         StopAuto();
+        StopPairRoutine();
+        _orderGate.Invalidate();
         UpdateStats();
         _view.ShowGameOver(
             _engine.Outcome,
@@ -318,6 +332,20 @@ public sealed class BattleFlowController : MonoBehaviour
             _engine.Config.MaxFaith);
     }
 
+    private void ForceOutcome(BattleOutcome outcome)
+    {
+        if (_engine == null) return;
+
+        StopAuto();
+        StopPairRoutine();
+        _orderGate.Invalidate();
+
+        if (_engine.ForceOutcome(outcome))
+        {
+            ShowGameOver();
+        }
+    }
+
     private void UpdateStats()
     {
         _view.SetStats(
@@ -326,20 +354,41 @@ public sealed class BattleFlowController : MonoBehaviour
         _view.SetStats(
             BattleSide.Enemy, _engine.Enemy.Hope, _engine.Enemy.Faith,
             _engine.Config.MaxHope, _engine.Config.MaxFaith);
-        _view.SetRoundTurn(_engine.RoundNumber, _engine.TurnNumber, _engine.Config.TurnsPerRound);
-        _view.SetEnemyHandCount(_engine.Enemy.HandCount);
+        _view.SetRoundPair(
+            _engine.RoundNumber, _engine.PairNumber, _engine.Config.HandSize);
     }
 
-    private int NormalizeCardIndex(int index)
+    private int[] NormalizeOrder(BattleSide side, IReadOnlyList<int> order)
     {
-        if (index >= 0 && index < _engine.Enemy.HandCount)
+        int handCount = _engine.GetHand(side).Count;
+        if (BattleOrder.IsValid(order, handCount))
         {
-            return index;
+            return Copy(order);
         }
 
-        int fallback = BattleAi.ChooseCardIndex(
-            _engine.CreateAiView(BattleSide.Enemy), _engine.Cards);
-        return fallback >= 0 ? fallback : 0;
+        IReadOnlyList<int> fallback = BattleAi.ChooseOrder(
+            _engine.CreateAiView(side),
+            _engine.Config,
+            _engine.Cards,
+            _engine.Effects,
+            _localAiRng,
+            side == BattleSide.Enemy ? _enemyAiProfile : null);
+
+        if (fallback != null && fallback.Count == handCount)
+        {
+            return Copy(fallback);
+        }
+
+        int[] identity = new int[handCount];
+        for (int i = 0; i < handCount; i++) identity[i] = i;
+        return identity;
+    }
+
+    private static int[] Copy(IReadOnlyList<int> order)
+    {
+        int[] result = new int[order.Count];
+        for (int i = 0; i < order.Count; i++) result[i] = order[i];
+        return result;
     }
 
     private IEnumerator DecisionTimeoutRoutine(DecisionGate gate, int epoch)
@@ -351,15 +400,58 @@ public sealed class BattleFlowController : MonoBehaviour
             yield break;
         }
 
-        Debug.LogWarning("[Battle] Enemy decision timed out; using local AI.");
-        ApplyEnemyCardDecision(BattleAi.ChooseCardIndex(
-            _engine.CreateAiView(BattleSide.Enemy), _engine.Cards));
+        Debug.LogWarning("[Battle] Enemy order timed out; using local AI.");
+        ApplyEnemyOrder(BattleAi.ChooseOrder(
+            _engine.CreateAiView(BattleSide.Enemy),
+            _engine.Config,
+            _engine.Cards,
+            _engine.Effects,
+            _localAiRng,
+            _enemyAiProfile));
+    }
+
+    private IEnumerator AutoOrderRoutine()
+    {
+        int version = _stateVersion;
+        yield return new WaitForSecondsRealtime(AutoOrderDelaySeconds);
+
+        if (version != _stateVersion
+            || _engine.Phase != BattlePhase.OrderChoose
+            || _playerOrderLocked)
+        {
+            yield break;
+        }
+
+        IReadOnlyList<int> order = BattleAi.ChooseOrder(
+            _engine.CreateAiView(BattleSide.Player),
+            _engine.Config,
+            _engine.Cards,
+            _engine.Effects,
+            _localAiRng);
+        OnOrderLockRequested(order);
+    }
+
+    private IEnumerator AutoContinueRoundRoutine()
+    {
+        int version = _stateVersion;
+        yield return new WaitForSecondsRealtime(1f);
+
+        if (version != _stateVersion) yield break;
+
+        if (_engine.Phase == BattlePhase.RoundEnd)
+        {
+            OnContinueRequested();
+        }
+        else if (_engine.Phase == BattlePhase.BattleEnded)
+        {
+            ShowGameOver();
+        }
     }
 
     private void StartAuto(IEnumerator routine)
     {
         StopAuto();
-        if (_autoPlay)
+        if (_autoPlay && routine != null)
         {
             _autoRoutine = StartCoroutine(routine);
         }
@@ -374,35 +466,12 @@ public sealed class BattleFlowController : MonoBehaviour
         }
     }
 
-    private bool IsSameState(int round, int turn, BattlePhase phase)
+    private void StopPairRoutine()
     {
-        return _engine.RoundNumber == round
-               && _engine.TurnNumber == turn
-               && _engine.Phase == phase;
-    }
-
-    private IEnumerator AutoTurnRoutine()
-    {
-        int round = _engine.RoundNumber;
-        int turn = _engine.TurnNumber;
-
-        yield return new WaitForSecondsRealtime(0.8f);
-        if (!IsSameState(round, turn, BattlePhase.TurnChoose)) yield break;
-
-        int cardIndex = BattleAi.ChooseCardIndex(
-            _engine.CreateAiView(BattleSide.Player), _engine.Cards);
-        OnPlayRequested(cardIndex);
-    }
-
-    private IEnumerator AutoContinueRoutine()
-    {
-        int round = _engine.RoundNumber;
-        int turn = _engine.TurnNumber;
-        BattlePhase phase = _engine.Phase;
-
-        yield return new WaitForSecondsRealtime(1.0f);
-        if (!IsSameState(round, turn, phase)) yield break;
-
-        OnContinueRequested();
+        if (_pairRoutine != null)
+        {
+            StopCoroutine(_pairRoutine);
+            _pairRoutine = null;
+        }
     }
 }

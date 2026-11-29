@@ -1,87 +1,46 @@
-# DeepSeek 接入说明
+# DeepSeek 接入说明（新顺序规则）
 
 ## 当前状态
 
-战斗的 DeepSeek 路径已经实现，默认**关闭**：
+- `cardbattle` 场景 `useDeepSeekAi=1`；没有 Key 时自动回退本地 AI。
+- 战斗改为每局一次请求，返回 **出牌顺序**，而不是单个 `card_index`。
+- 双方手牌公开，顺序永远隐藏；不再有隐藏手牌/隐藏牌堆开关。
 
-- 决策入口：`BattleBootstrap`（cardbattle 场景）上的 `useDeepSeekAi` 勾选。
-- 请求/解析/prompt：`Assets/Scripts/Battle/DeepSeek/`。
-- 传输层：`Assets/Scripts/Battle/Presentation/DeepSeekBattleAiProvider.cs`。
-- 失败、超时、畸形响应、没有 Key 时，都会自动回退到本地 `BattleAi`，游戏不会卡死。
-- 战斗日志第一行会标明当前 AI 来源：`Enemy AI: DeepSeek (connected).` 或回退时的 `Enemy AI: Local.`。
-- `shareHiddenInformation` 已设为 **0（关闭）**：DeepSeek 只看到公开信息，不会看到玩家手牌和双方牌堆顺序。开启后它会看到这些隐藏信息（等于作弊 AI），正式分发建议保持关闭。
+## 代码路径
 
-## 开启步骤
+- `BattleBootstrap` 字段：`useDeepSeekAi`、`deepSeekModel`、`deepSeekEndpoint`、`deepSeekTimeoutSeconds`。
+- `DeepSeekSettings`：endpoint 必须 https（http 只允许 localhost）；timeout 默认 15、最大 25；`ToString` 不含 Key。
+- `DeepSeekPromptBuilder`：系统 prompt 从 `CardCatalog`/`BattleConfig` 生成新规则；用户 prompt 给双方公开手牌、资源、牌组。
+- `DeepSeekDecisionParser.TryParseOrder`：解析 `{"order":[a,b,c]}`，严格校验长度、范围、无重复。
+- `DeepSeekBattleAiProvider`：UnityWebRequest transport；缺 Key、请求失败、超时、解析失败都回退本地 `BattleAi.ChooseOrder`；`Notice` 每场一次。
+- `LocalBattleAiProvider`：同步 `BattleAi.ChooseOrder`。
 
-1. 打开 `Assets/Scenes/cardbattle.unity`。
-2. 选中 `BattleBootstrap`。
-3. 勾选 `Use DeepSeek Ai`。
-4. 按需设置：
-   - `Share Hidden Information`：建议正式版关闭。
-   - `Deep Seek Model`：默认 `deepseek-chat`。
-   - `Deep Seek Endpoint`：默认 `https://api.deepseek.com/chat/completions`；如果使用代理，改成代理的 HTTPS 地址。
-   - `Deep Seek Timeout Seconds`：默认 15，代码会 clamp 到最多 25。
-5. 提供 API Key，二选一：
-   - 环境变量 `DEEPSEEK_API_KEY`；或
-   - 在 Unity 的 `Application.persistentDataPath` 下放 `deepseek_key.txt`：
-     - Windows：`C:\Users\<用户名>\AppData\LocalLow\DefaultCompany\IN-THE-CAVE\deepseek_key.txt`
-     - Android/iOS 等平台路径由 Unity 的 `Application.persistentDataPath` 决定。
-6. 没有 Key 时，控制台会打印警告并回退本地 AI；有 Key 时会打印 `[DeepSeek] Enabled...`。
+## Key 来源
 
-## 分发/发给其他人时的关键结论
+- 环境变量 `DEEPSEEK_API_KEY`；或
+- `Application.persistentDataPath/deepseek_key.txt`（Windows：`C:\Users\<user>\AppData\LocalLow\DefaultCompany\IN-THE-CAVE\deepseek_key.txt`）。
+- `.gitignore` 已包含 `deepseek_key.txt` / `.env`；Key 不进入日志。
 
-**不要把 Key 打进游戏包里，也不要提交到仓库。** 客户端里的任何字符串都能被提取；别人可以拿你的 Key 消耗你的额度。
+## 请求格式
 
-发给其他人后有三种情况：
+系统 prompt 说明：
 
-1. **不提供 Key（推荐默认）**
-   - 游戏能正常玩，但敌人使用本地 AI，不会调用 DeepSeek。
-   - `useDeepSeekAi` 即使勾选，没有 Key 也会自动回退。
+- HOPE/FAITH 初始/上限 5；HOPE 归 0 即败，双方同时归 0 平局。
+- 每局双方洗 5 张抽 3 张，手牌公开；各自秘密锁定 3 张顺序；双方锁定后公开顺序，逐对结算。
+- 强度：人=当前 HOPE，孩子=当前 HOPE + 1，像=当前 FAITH，尸体=1，蠢货=3，佛首=当前 FAITH，迷窟=当前 HOPE，安宁=1，巨佛=当前 FAITH，坚定=2（本场此前每打出一次 +1）；**所有效果在计算强度前发动**：尸体自损 1 FAITH、对佛像类（像/佛首/巨佛/迷窟）无条件获胜，佛像类对手失败时 HOPE-1 代替 FAITH-2；孩子面对尸体无条件失败；佛首使对手 FAITH-1（会影响对手本对强度）；迷窟交换本对胜负（平局不变）；安宁使**本对双方**的基础 FAITH 损失各 -1；巨佛在算强度前 FAITH+2；坚定失败/平局时自己 FAITH 损失 -1。
+- **只有 the stupid 有 `personalityPrompt`**（倾向从最高当前强度到最低出牌）；其他敌人不发送人格提示，由本地 Adaptive AI 操作。
+- 失败者 -2 FAITH，平局双方 -1；FAITH 增加封顶 5、无溢出；无局末 FAITH-1。
+- JSON only：`{"order": [a, b, c]}`，数组是手牌索引的排列（每个索引恰好一次）。
 
-2. **每个玩家自己提供 Key**
-   - 玩家在 `persistentDataPath` 放 `deepseek_key.txt`，或设置 `DEEPSEEK_API_KEY`。
-   - DeepSeek 能正常工作，但需要玩家自己有账号/额度；对普通玩家门槛较高。
-   - 适合开发者/测试版本。
+## 回退与超时
 
-3. **你自己提供一个后端代理（推荐正式分发）**
-   - 客户端把 `deepSeekEndpoint` 指向你的 HTTPS 代理，例如 `https://your-server.example.com/chat/completions`。
-   - 代理在服务端持有 DeepSeek Key、做鉴权/限流/计费，再把请求转发给 DeepSeek。
-   - 客户端不需要放 Key；所有人开箱即用，但你需要承担 API 成本和滥用风险。
-   - 这是唯一既能“发给其他人就能用”，又不会泄露 Key 的方案。
+- 每局一次请求；请求失败/超时/非法响应 → 本地 AI 选择顺序，战斗继续。
+- `BattleFlowController` 另有 30 秒决策 gate；DeepSeek 没返回时使用本地 AI。
+- 战斗日志第一行显示 `Enemy AI: DeepSeek (connected).` 或 `Enemy AI: Local.`。
 
-其他注意事项：
-- **WebGL**：浏览器有 CORS 限制，直接调 DeepSeek 通常不可行，建议用代理。
-- **网络/地区**：玩家需要能访问 `api.deepseek.com` 或你的代理；某些地区可能被限制。
-- **成本**：每回合一次请求；玩家长时间对战会持续消耗 Key 的额度。代理端一定要做限流。
-- **超时/失败**：请求失败、超时、返回格式错误都会回退本地 AI；游戏仍可继续。
-- **隐藏信息**：当前 `shareHiddenInformation=false`，模型只看公开信息；如果打开，会把玩家手牌/牌堆发给模型（作弊 AI）。
+## 分发建议
 
-## 安全约定
-
-- Key 不会出现在 `DeepSeekSettings.ToString()` 或日志里。
-- `.gitignore` 已加入 `deepseek_key.txt` 和 `.env`，避免误提交。
-- 不要把 Key 写进场景、ScriptableObject、代码常量或构建资源。
-
-## 真实验证
-
-已在 Play 模式用真实 Key 验证：
-
-- `[DeepSeek] Enabled. ... includeHidden=False`
-- `[DeepSeek] card index=1 response={"card_index": 1}`
-- 没有隐藏信息警告，控制台 0 error。
-
-## 本地联调（可选）
-
-可以将 `DeepSeekEndpoint` 指向本地 mock（代码允许 `http://127.0.0.1`）：
-
-- 返回合法：`{"choices":[{"message":{"content":"{\"card_index\":0}"}}]}`
-- 返回畸形：`{"choices":[{"message":{"content":"not-json"}}]}`
-
-预期：
-- 合法响应会打印 `[DeepSeek] card index=...`；
-- 畸形响应会打印 `[DeepSeek] invalid decision ... -> local AI fallback`，并继续本地 AI。
-
-## 相关测试
-
-- `Assets/Tests/EditMode/DeepSeekTests.cs` 覆盖设置校验、endpoint 白名单、超时 clamp、解析器、prompt 中的最终卡牌/规则。
-- 跑测试：assembly `InTheCave.Battle.Tests.EditMode`。
+- 不带 Key：游戏正常，敌人用本地 AI。
+- 每个玩家自带 Key：门槛高，适合开发者/测试。
+- 正式分发推荐后端 HTTPS 代理：客户端 `deepSeekEndpoint` 指向代理，服务端持 Key、鉴权/限流；不要把 Key 打进客户端。
+- WebGL 通常需要代理处理 CORS；部分地区/网络可能访问不了 DeepSeek；每局一次请求会消耗额度。

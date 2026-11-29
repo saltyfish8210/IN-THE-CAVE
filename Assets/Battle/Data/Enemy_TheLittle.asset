@@ -15,3 +15,7 @@ MonoBehaviour:
   enemyId: the little
   displayName: The Little
   deck: 0000000000000000010000000100000004000000
+  playerDeck: 
+  aiOrderStyle: 0
+  personalityPrompt:
+  aiProfileConfigured: 0

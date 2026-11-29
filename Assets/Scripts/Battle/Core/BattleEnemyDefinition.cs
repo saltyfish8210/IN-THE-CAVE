@@ -14,7 +14,8 @@ namespace InTheCave.Battle.Core
             string id,
             string displayName,
             IEnumerable<CardKind> deck,
-            IEnumerable<CardKind> playerDeck = null)
+            IEnumerable<CardKind> playerDeck = null,
+            BattleEnemyAiProfile aiProfile = null)
         {
             if (deck == null) throw new ArgumentNullException(nameof(deck));
             Id = id ?? string.Empty;
@@ -23,11 +24,13 @@ namespace InTheCave.Battle.Core
             _playerDeck = playerDeck == null
                 ? null
                 : new List<CardKind>(playerDeck).AsReadOnly();
+            AiProfile = aiProfile ?? BattleEnemyAiProfileDefaults.For(Id);
         }
 
         public string Id { get; private set; }
         public string DisplayName { get; private set; }
         public IReadOnlyList<CardKind> Deck { get { return _deck; } }
+        public BattleEnemyAiProfile AiProfile { get; private set; }
 
         /// <summary>可选：与该敌人战斗时玩家使用的特殊牌组；为空则用默认玩家牌组。</summary>
         public IReadOnlyList<CardKind> PlayerDeck { get { return _playerDeck; } }

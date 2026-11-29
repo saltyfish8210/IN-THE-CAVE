@@ -6,169 +6,133 @@ namespace InTheCave.Battle.Tests
 {
     public class DeepSeekTests
     {
-        private static BattleAiView View()
-        {
-            return new BattleAiView(
-                new[] { CardKind.Person, CardKind.Statue },
-                new CardKind[0],
-                new CardKind[0],
-                new CardKind[0]);
-        }
-
         [Test]
-        public void Settings_UseDefaultsAndSanitizeTimeout()
+        public void Settings_ApplyDefaultsAndNeverExposeKey()
         {
             DeepSeekSettings settings;
             string error;
+            bool ok = DeepSeekSettings.TryCreate(
+                "SECRET-KEY", "", "", 0f, out settings, out error);
 
-            Assert.IsTrue(DeepSeekSettings.TryCreate(
-                "secret-key", "", "", float.NaN, false, out settings, out error));
-            Assert.AreEqual(DeepSeekSettings.DefaultModel, settings.Model);
+            Assert.IsTrue(ok, error);
             Assert.AreEqual(DeepSeekSettings.DefaultEndpoint, settings.Endpoint);
+            Assert.AreEqual(DeepSeekSettings.DefaultModel, settings.Model);
             Assert.AreEqual(DeepSeekSettings.DefaultTimeoutSeconds, settings.TimeoutSeconds);
-            Assert.IsFalse(settings.ToString().Contains("secret-key"));
+            StringAssert.DoesNotContain("SECRET-KEY", settings.ToString());
         }
 
         [Test]
-        public void Settings_AllowLocalhostHttpButNotRemoteHttp()
+        public void Settings_RejectRemoteHttp()
         {
             DeepSeekSettings settings;
             string error;
-
-            Assert.IsTrue(DeepSeekSettings.TryCreate(
-                "key", "model", "http://127.0.0.1:8765/chat/completions", 0f, false,
-                out settings, out error));
-            Assert.AreEqual(DeepSeekSettings.DefaultTimeoutSeconds, settings.TimeoutSeconds);
-
             Assert.IsFalse(DeepSeekSettings.TryCreate(
-                "key", "model", "http://example.com/chat", 10f, false,
-                out settings, out error));
+                "k", "", "http://example.com", 15f, out settings, out error));
             Assert.IsNotNull(error);
         }
 
         [Test]
-        public void Settings_ClampLongTimeout()
+        public void Settings_AllowLocalhostHttp()
         {
             DeepSeekSettings settings;
             string error;
-
             Assert.IsTrue(DeepSeekSettings.TryCreate(
-                "key", "model", "https://api.deepseek.com/chat/completions", 100f, false,
-                out settings, out error));
-            Assert.AreEqual(DeepSeekSettings.MaxTimeoutSeconds, settings.TimeoutSeconds);
-        }
-
-        [TestCase("https://api.deepseek.com/chat/completions", true)]
-        [TestCase("http://localhost:8765/chat/completions", true)]
-        [TestCase("http://127.0.0.1:8765/chat/completions", true)]
-        [TestCase("http://example.com/chat", false)]
-        [TestCase("ftp://example.com/chat", false)]
-        [TestCase("not-a-uri", false)]
-        public void EndpointValidation(string endpoint, bool expected)
-        {
-            string error;
-            Assert.AreEqual(expected, DeepSeekSettings.IsAllowedEndpoint(endpoint, out error));
-        }
-
-        [TestCase("{\"card_index\": 1}", 1, true)]
-        [TestCase("{\"card_index\": 0}", 0, true)]
-        [TestCase("{\"card_index\": -1}", 0, false)]
-        [TestCase("{\"card_index\": 2}", 0, false)]
-        [TestCase("{}", 0, false)]
-        [TestCase("{\"card_index\": 999999999999999999999}", 0, false)]
-        public void Parser_HandlesValidAndInvalidDecisions(
-            string content,
-            int expectedIndex,
-            bool expectedSuccess)
-        {
-            int index;
-            bool success = DeepSeekDecisionParser.TryParseDecision(
-                content, View(), out index);
-
-            Assert.AreEqual(expectedSuccess, success);
-            if (expectedSuccess)
-            {
-                Assert.AreEqual(expectedIndex, index);
-            }
+                "k", "", "http://127.0.0.1:8765", 15f, out settings, out error), error);
         }
 
         [Test]
-        public void Prompt_ContainsCardsAndRules()
+        public void Settings_ClampTimeout()
         {
-            string prompt = DeepSeekPromptBuilder.BuildSystemPrompt(
-                CardCatalog.Default, BattleRuleCatalog.Default);
-
-            StringAssert.Contains("MORTAL", prompt);
-            StringAssert.Contains("CHILD", prompt);
-            StringAssert.Contains("Resolution order", prompt);
-            StringAssert.Contains("Each turn", prompt);
-            StringAssert.Contains("At the end of every round", prompt);
+            Assert.AreEqual(25f, DeepSeekSettings.SanitizeTimeout(100f));
+            Assert.AreEqual(15f, DeepSeekSettings.SanitizeTimeout(0f));
         }
 
         [Test]
-        public void Prompt_ContainsFinalCardsAndRules()
+        public void Parser_AcceptsValidOrder()
         {
-            string prompt = DeepSeekPromptBuilder.BuildSystemPrompt(
-                CardCatalog.Default, BattleRuleCatalog.Default);
-
-            StringAssert.Contains("GIANT BUDDHA", prompt);
-            StringAssert.Contains("RESOLUTE", prompt);
-            StringAssert.Contains("BUDDHA HEAD", prompt);
-            StringAssert.Contains("PEACE", prompt);
-            StringAssert.Contains("RESOLUTE vs STATUE", prompt);
-            StringAssert.Contains("RESOLUTE vs GIANT BUDDHA", prompt);
+            int[] order;
+            Assert.IsTrue(DeepSeekDecisionParser.TryParseOrder(
+                "{\"order\":[0,2,1]}", 3, out order));
+            CollectionAssert.AreEqual(new[] { 0, 2, 1 }, order);
         }
 
         [Test]
-        public void Prompt_MatchesCurrentResourceAndChildCorpseRules()
+        public void Parser_AcceptsWhitespace()
         {
-            string prompt = DeepSeekPromptBuilder.BuildSystemPrompt(
-                CardCatalog.Default, BattleRuleCatalog.Default);
+            int[] order;
+            Assert.IsTrue(DeepSeekDecisionParser.TryParseOrder(
+                "text { \"order\" : [ 2 , 0 , 1 ] } trailing", 3, out order));
+            CollectionAssert.AreEqual(new[] { 2, 0, 1 }, order);
+        }
 
-            StringAssert.Contains("restarts from 0", prompt);
-            StringAssert.Contains("never replaced or redrawn", prompt);
-            Assert.IsFalse(prompt.Contains("draws a replacement"));
-            Assert.IsFalse(prompt.Contains("reset to 3 and gain 1 HOPE"));
+        [TestCase("{\"order\":[0,0,1]}")]
+        [TestCase("{\"order\":[0,1,3]}")]
+        [TestCase("{\"order\":[0,1]}")]
+        [TestCase("{\"order\":[0,1,2,3]}")]
+        [TestCase("{\"order\":[-1,0,1]}")]
+        [TestCase("{\"order\":[0,1,x]}")]
+        [TestCase("{\"order\":[]}")]
+        [TestCase("{\"card_index\":1}")]
+        [TestCase("not-json")]
+        public void Parser_RejectsInvalidOrder(string content)
+        {
+            int[] order;
+            Assert.IsFalse(DeepSeekDecisionParser.TryParseOrder(content, 3, out order));
+            Assert.IsNull(order);
         }
 
         [Test]
-        public void UserPrompt_HidesOrShowsHiddenInformation()
+        public void Prompt_DescribesNewRulesAndOrderFormat()
         {
-            BattleDecisionContext context = CreateContext();
+            string system = DeepSeekPromptBuilder.BuildSystemPrompt(
+                CardCatalog.Default, BattleConfig.Default);
 
-            string hiddenOff = DeepSeekPromptBuilder.BuildUserPrompt(context, false);
-            string hiddenOn = DeepSeekPromptBuilder.BuildUserPrompt(context, true);
-
-            StringAssert.Contains("Legal card indices", hiddenOff);
-            Assert.IsFalse(hiddenOff.Contains("HIDDEN"));
-            StringAssert.Contains("HIDDEN opponent hand", hiddenOn);
+            StringAssert.Contains("HOPE and FAITH start at 5/5", system);
+            StringAssert.Contains("BOTH hands are revealed", system);
+            StringAssert.Contains("BUDDHA-CLASS", system);
+            StringAssert.Contains("CHILD loses to CORPSE", system);
+            StringAssert.Contains("losing Buddha-class opponent loses 1 HOPE instead of 2 FAITH", system);
+            StringAssert.Contains("BUDDHA HEAD makes the opponent lose 1 FAITH", system);
+            StringAssert.Contains("CAVE swaps", system);
+            StringAssert.Contains("PEACE reduces base FAITH loss by 1", system);
+            StringAssert.Contains("RESOLUTE gains", system);
+            StringAssert.Contains("FAITH increases are capped at 5", system);
+            StringAssert.Contains("{\"order\": [a, b, c]}", system);
+            StringAssert.DoesNotContain("card_index", system);
+            StringAssert.DoesNotContain("At the end of every round", system);
+            StringAssert.DoesNotContain("FAITH would exceed", system);
+            StringAssert.DoesNotContain("single-card effects", system);
         }
 
-        private static BattleDecisionContext CreateContext()
+        [Test]
+        public void Prompt_IncludesEnemyPersonality()
         {
-            return new BattleDecisionContext
-            {
-                Side = BattleSide.Enemy,
-                RoundNumber = 1,
-                TurnNumber = 1,
-                TurnsPerRound = 3,
-                OwnHope = 3,
-                OwnFaith = 1,
-                OpponentHope = 3,
-                OpponentFaith = 1,
-                OwnHand = new[] { CardKind.Person, CardKind.Statue },
-                OwnDeck = new[] { CardKind.Person, CardKind.Statue },
-                OwnPlayed = new CardKind[0],
-                OwnDiscards = new CardKind[0],
-                OwnDrawPileCount = 2,
-                OpponentDeck = new[] { CardKind.Person, CardKind.Corpse },
-                OpponentPlayed = new CardKind[0],
-                OpponentDiscards = new CardKind[0],
-                OpponentHandCount = 3,
-                OwnDrawPile = new[] { CardKind.Corpse },
-                OpponentHand = new[] { CardKind.Person },
-                OpponentDrawPile = new CardKind[0]
-            };
+            BattleEnemyAiProfile profile = BattleEnemyAiProfileDefaults.For("the stupid");
+
+            string system = DeepSeekPromptBuilder.BuildSystemPrompt(
+                CardCatalog.Default, BattleConfig.Default, profile);
+
+            StringAssert.Contains(profile.PersonalityPrompt, system);
+        }
+
+        [Test]
+        public void UserPrompt_ContainsBothHandsAndNoHiddenSection()
+        {
+            BattleOrderContext context = new BattleOrderContext(
+                BattleSide.Enemy, 1, 3, 5, 5,
+                5, 5, 5, 5,
+                new[] { CardKind.Statue, CardKind.Person, CardKind.Corpse },
+                new[] { CardKind.Person, CardKind.Fool, CardKind.Statue },
+                new[] { CardKind.Person, CardKind.Statue, CardKind.Corpse },
+                new[] { CardKind.Person, CardKind.Fool, CardKind.Statue });
+
+            string user = DeepSeekPromptBuilder.BuildUserPrompt(context, CardCatalog.Default);
+
+            StringAssert.Contains("Your hand (public)", user);
+            StringAssert.Contains("Opponent hand (public)", user);
+            StringAssert.Contains("0 = STATUE", user);
+            StringAssert.Contains("{\"order\": [...]}", user);
+            StringAssert.DoesNotContain("HIDDEN", user);
         }
     }
 }

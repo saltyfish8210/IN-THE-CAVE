@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using InTheCave.Battle.Core;
 using UnityEngine;
 
-/// <summary>玩家手牌、敌人卡背和揭示卡；手牌数量由构造参数决定。</summary>
+/// <summary>
+/// 玩家/敌人两排 3 张正面手牌，加上中心的一对 Reveal。
+/// 玩家牌按“槽位”点击（槽位就是本局第几对），由 BattleView 负责交换 order。
+/// </summary>
 public sealed class HandView
 {
     private const float PlayerHandY = -270f;
@@ -14,25 +17,34 @@ public sealed class HandView
     private readonly CardFaceView[] _enemyCards;
     private readonly CardFaceView _playerReveal;
     private readonly CardFaceView _enemyReveal;
+    private readonly Action<int> _onPlayerSlotClicked;
+
+    private IReadOnlyList<CardKind> _playerHand;
+    private IReadOnlyList<CardKind> _enemyHand;
+    private IReadOnlyList<int> _playerOrder;
+    private IReadOnlyList<int> _enemyOrder;
+    private bool _playerInteractable = true;
 
     public HandView(
         Transform root,
         int handSize,
-        Action<int> onPlayerCardClicked,
+        Action<int> onPlayerSlotClicked,
         CardCatalog cards,
         CardVisualCatalog visuals)
     {
+        _onPlayerSlotClicked = onPlayerSlotClicked;
+
         _playerCards = new CardFaceView[handSize];
         for (int i = 0; i < handSize; i++)
         {
-            int index = i;
+            int slot = i;
             float x = (i - (handSize - 1) * 0.5f) * BattleUiConstants.CardSpacing;
             CardFaceView card = new CardFaceView(
                 root, "PlayerCard" + i, BattleUiConstants.CardSize,
                 new Vector2(x, PlayerHandY), cards, visuals);
-            if (card.Button != null && onPlayerCardClicked != null)
+            if (card.Button != null)
             {
-                card.Button.onClick.AddListener(() => onPlayerCardClicked(index));
+                card.Button.onClick.AddListener(() => OnPlayerSlotClicked(slot));
             }
             card.SetVisible(false);
             _playerCards[i] = card;
@@ -45,7 +57,7 @@ public sealed class HandView
             CardFaceView card = new CardFaceView(
                 root, "EnemyCard" + i, BattleUiConstants.CardSize,
                 new Vector2(x, EnemyHandY), cards, visuals, interactive: false);
-            card.SetFaceDown();
+            card.SetVisible(false);
             _enemyCards[i] = card;
         }
 
@@ -59,55 +71,43 @@ public sealed class HandView
         _enemyReveal.SetVisible(false);
     }
 
-    public void SetPlayerHand(IReadOnlyList<CardKind> hand)
+    public void SetHands(
+        IReadOnlyList<CardKind> playerHand,
+        IReadOnlyList<CardKind> enemyHand)
     {
-        for (int i = 0; i < _playerCards.Length; i++)
-        {
-            bool visible = i < hand.Count;
-            _playerCards[i].SetVisible(visible);
-            if (visible)
-            {
-                _playerCards[i].SetFaceUp(hand[i]);
-                _playerCards[i].SetInteractable(true);
-                _playerCards[i].SetSelected(false);
-            }
-        }
+        _playerHand = playerHand ?? new List<CardKind>();
+        _enemyHand = enemyHand ?? new List<CardKind>();
+        _playerOrder = IdentityOrder(_playerHand.Count);
+        _enemyOrder = IdentityOrder(_enemyHand.Count);
+        Render();
     }
 
-    public void SetEnemyHandCount(int count)
+    public void SetPlayerOrder(IReadOnlyList<int> order)
     {
-        for (int i = 0; i < _enemyCards.Length; i++)
-        {
-            bool visible = i < count;
-            _enemyCards[i].SetVisible(visible);
-            if (visible)
-            {
-                _enemyCards[i].SetFaceDown();
-            }
-        }
+        _playerOrder = order ?? IdentityOrder(_playerHand == null ? 0 : _playerHand.Count);
+        Render();
+    }
+
+    public void SetEnemyOrder(IReadOnlyList<int> order)
+    {
+        _enemyOrder = order ?? IdentityOrder(_enemyHand == null ? 0 : _enemyHand.Count);
+        Render();
     }
 
     public void SetPlayerCardsInteractable(bool interactable)
     {
+        _playerInteractable = interactable;
         for (int i = 0; i < _playerCards.Length; i++)
         {
             _playerCards[i].SetInteractable(interactable);
         }
     }
 
-    public void Select(int index)
+    public void SetSelectedSlot(int slot)
     {
         for (int i = 0; i < _playerCards.Length; i++)
         {
-            _playerCards[i].SetSelected(i == index);
-        }
-    }
-
-    public void ClearSelection()
-    {
-        for (int i = 0; i < _playerCards.Length; i++)
-        {
-            _playerCards[i].SetSelected(false);
+            _playerCards[i].SetSelected(i == slot);
         }
     }
 
@@ -123,5 +123,42 @@ public sealed class HandView
     {
         _playerReveal.SetVisible(false);
         _enemyReveal.SetVisible(false);
+    }
+
+    private void OnPlayerSlotClicked(int slot)
+    {
+        if (!_playerInteractable) return;
+        if (_onPlayerSlotClicked != null) _onPlayerSlotClicked(slot);
+    }
+
+    private void Render()
+    {
+        RenderSide(_playerCards, _playerHand, _playerOrder, true);
+        RenderSide(_enemyCards, _enemyHand, _enemyOrder, false);
+    }
+
+    private void RenderSide(
+        CardFaceView[] views,
+        IReadOnlyList<CardKind> hand,
+        IReadOnlyList<int> order,
+        bool playerSide)
+    {
+        for (int slot = 0; slot < views.Length; slot++)
+        {
+            bool hasCard = hand != null && order != null
+                           && slot < hand.Count && slot < order.Count;
+            views[slot].SetVisible(hasCard);
+            if (!hasCard) continue;
+
+            views[slot].SetFaceUp(hand[order[slot]]);
+            views[slot].SetInteractable(playerSide && _playerInteractable);
+        }
+    }
+
+    private static IReadOnlyList<int> IdentityOrder(int count)
+    {
+        List<int> order = new List<int>(count);
+        for (int i = 0; i < count; i++) order.Add(i);
+        return order.AsReadOnly();
     }
 }

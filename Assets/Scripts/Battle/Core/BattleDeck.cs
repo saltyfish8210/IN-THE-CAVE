@@ -27,18 +27,18 @@ namespace InTheCave.Battle.Core
             return count;
         }
 
-        public bool IsValid(int minimumCount = 4)
+        public bool IsValid(int expectedCount = 5)
         {
-            return Count >= minimumCount;
+            return Count == expectedCount;
         }
 
-        public void Validate(int minimumCount = 4)
+        public void Validate(int expectedCount = 5)
         {
-            if (Count < minimumCount)
+            if (Count != expectedCount)
             {
                 throw new ArgumentException(
-                    "Deck must contain at least " + minimumCount + " cards, got " + Count + ".",
-                    nameof(minimumCount));
+                    "Deck must contain exactly " + expectedCount + " cards, got " + Count + ".",
+                    nameof(expectedCount));
             }
         }
 

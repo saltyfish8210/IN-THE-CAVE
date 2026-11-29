@@ -3,34 +3,47 @@ using System.Text;
 
 namespace InTheCave.Battle.Core
 {
-    /// <summary>
-    /// 牌库查看文本。卡牌名来自 CardCatalog，新增卡牌不需要改这里。
-    /// </summary>
+    /// <summary>牌库查看文本：牌组、双方公开手牌、本局未用牌、当前局 Pair 历史。</summary>
     public static class DeckInspectionFormatter
     {
         public static string Format(DeckInspectionInfo info)
         {
             string enemyLabel = string.IsNullOrEmpty(info.EnemyName) ? "Enemy" : info.EnemyName;
             CardCatalog catalog = info.Cards ?? CardCatalog.Default;
+            BattleConfig config = info.Config ?? BattleConfig.Default;
 
             StringBuilder sb = new StringBuilder();
+            sb.AppendLine("ROUND " + info.RoundNumber);
+            sb.AppendLine();
             sb.AppendLine("YOUR DECK (" + info.PlayerDeck.Count + ")");
             sb.AppendLine("  " + FormatComposition(info.PlayerDeck, catalog));
             sb.AppendLine();
             sb.AppendLine("ENEMY DECK (" + info.EnemyDeck.Count + ")");
             sb.AppendLine("  " + FormatComposition(info.EnemyDeck, catalog));
             sb.AppendLine();
-            sb.AppendLine("PLAYED");
-            sb.AppendLine("  You:   " + FormatSequence(info.PlayerPlayed, catalog));
-            sb.AppendLine("  " + enemyLabel + ": " + FormatSequence(info.EnemyPlayed, catalog));
+            sb.AppendLine("HANDS (public)");
+            sb.AppendLine("  You:   " + FormatSequence(info.PlayerHand, catalog));
+            sb.AppendLine("  " + enemyLabel + ": " + FormatSequence(info.EnemyHand, catalog));
             sb.AppendLine();
-            sb.AppendLine("DISCARDED (public)");
-            sb.AppendLine("  You:   " + FormatSequence(info.PlayerDiscards, catalog));
-            sb.AppendLine("  " + enemyLabel + ": " + FormatSequence(info.EnemyDiscards, catalog));
+            sb.AppendLine("UNUSED THIS ROUND");
+            sb.AppendLine("  You:   " + FormatSequence(info.PlayerUnused, catalog));
+            sb.AppendLine("  " + enemyLabel + ": " + FormatSequence(info.EnemyUnused, catalog));
             sb.AppendLine();
-            sb.AppendLine("HANDS");
-            sb.AppendLine("  You:   " + info.PlayerHandCount + " cards, " + info.PlayerDrawCount + " left in deck");
-            sb.AppendLine("  " + enemyLabel + ": " + info.EnemyHandCount + " cards, " + info.EnemyDrawCount + " left in deck");
+            sb.AppendLine("PAIRS THIS ROUND");
+
+            if (info.Pairs == null || info.Pairs.Count == 0)
+            {
+                sb.AppendLine("  -");
+            }
+            else
+            {
+                foreach (PairResolution pair in info.Pairs)
+                {
+                    sb.AppendLine("  " + PairResolutionFormatter.Format(
+                        pair, catalog, config, enemyLabel));
+                }
+            }
+
             return sb.ToString();
         }
 
@@ -61,7 +74,6 @@ namespace InTheCave.Battle.Core
                 }
             }
 
-            // 自定义目录中的未知牌种仍然显示出来，避免静默丢失。
             foreach (KeyValuePair<CardKind, int> pair in counts)
             {
                 parts.Add(BattleText.KindName(pair.Key) + " x" + pair.Value);

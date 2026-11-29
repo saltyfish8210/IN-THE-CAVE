@@ -1,3 +1,4 @@
+using InTheCave.Battle.Core;
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -71,13 +72,13 @@ public class BattleReturnDialogRouter : MonoBehaviour
             yield break;
         }
 
-        if (story.battleWon)
+        if (BattleStoryResultPolicy.Passes(story.lastBattleOutcome))
         {
             target.TriggerBattleWinMain();
             target.TriggerImmediateDialog();
             triggered = true;
         }
-        else if (story.battleLostOnce)
+        else if (BattleStoryResultPolicy.Fails(story.lastBattleOutcome))
         {
             target.TriggerBattleLose();
             target.TriggerImmediateDialog();

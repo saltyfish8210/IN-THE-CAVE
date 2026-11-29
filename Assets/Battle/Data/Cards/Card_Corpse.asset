@@ -14,7 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 2
   displayName: CORPSE
-  aiRole: 4
-  aiPriority: 0
+  strengthSource: 0
+  constantStrength: 1
+  strengthBonus: 0
+  effectKind: 1
+  effectMagnitude: 0
+  isBuddhaClass: 0
+  isPlaceholder: 0
+  effectDescription: self FAITH-1 before strength; beats Buddha-class; a Buddha-class
+    opponent loses 1 HOPE instead of 2 FAITH
   backgroundColor: {r: 0.48, g: 0.55, b: 0.44, a: 1}
-  soloDescription: self -1 FAITH
+  behaviorConfigured: 1

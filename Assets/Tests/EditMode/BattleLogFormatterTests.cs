@@ -6,53 +6,62 @@ namespace InTheCave.Battle.Tests
     public class BattleLogFormatterTests
     {
         [Test]
-        public void RuleApplied_UsesRuleCatalogText()
+        public void RoundStarted_FormatsHeader()
         {
-            BattleEvent battleEvent = new BattleEvent(
-                BattleEventType.RuleApplied,
-                ruleId: BattleRuleIds.PersonVsStatueGain);
-
-            Assert.AreEqual("MORTAL vs STATUE — the MORTAL side gains 1 FAITH.", BattleLogFormatter.Format(battleEvent));
+            Assert.AreEqual("--- ROUND 2 ---", BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.RoundStarted, round: 2)));
         }
 
         [Test]
-        public void RoundEndFaithLoss_PassesThroughMessage()
+        public void HandsDealt_PassesMessage()
         {
-            BattleEvent battleEvent = new BattleEvent(
-                BattleEventType.RoundEndFaithLoss,
-                message: "Round 1 ended — both sides lose 1 FAITH.");
+            Assert.AreEqual("Hands revealed", BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.HandsDealt, message: "Hands revealed")));
+        }
 
-            Assert.AreEqual(
-                "Round 1 ended — both sides lose 1 FAITH.",
-                BattleLogFormatter.Format(battleEvent));
+        [Test]
+        public void PairResolved_PassesMessage()
+        {
+            string message = "PAIR 1 — tie";
+            Assert.AreEqual(message, BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.PairResolved, message: message)));
+        }
+
+        [Test]
+        public void ResourceAndDepletion_PassMessages()
+        {
+            Assert.AreEqual("You: HOPE 5/5", BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.ResourceChanged, message: "You: HOPE 5/5")));
+            Assert.AreEqual("Faith depleted", BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.FaithDepleted, message: "Faith depleted")));
+        }
+
+        [Test]
+        public void RoundEnded_FormatsRound()
+        {
+            Assert.AreEqual("Round 1 complete.", BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.RoundEnded, round: 1)));
         }
 
         [Test]
         public void BattleEnded_FormatsOutcome()
         {
-            BattleEvent battleEvent = new BattleEvent(
-                BattleEventType.BattleEnded,
-                outcome: BattleOutcome.PlayerWin);
-
-            Assert.AreEqual("Battle ended: YOU WIN.", BattleLogFormatter.Format(battleEvent));
+            Assert.AreEqual("Battle ended: YOU WIN.", BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.BattleEnded, outcome: BattleOutcome.PlayerWin)));
         }
 
         [Test]
-        public void CardInteraction_PassesThroughMessage()
+        public void BattleStarted_HasNoLogLine()
         {
-            BattleEvent battleEvent = new BattleEvent(
-                BattleEventType.CardInteraction,
-                message: "CHILD — Enemy discards MORTAL and draws STATUE.");
-
-            Assert.AreEqual(
-                "CHILD — Enemy discards MORTAL and draws STATUE.",
-                BattleLogFormatter.Format(battleEvent));
+            Assert.IsNull(BattleLogFormatter.Format(
+                new BattleEvent(BattleEventType.BattleStarted)));
         }
 
         [Test]
-        public void KindName_NullIsQuestionMarks()
+        public void KindName_UsesCatalog()
         {
-            Assert.AreEqual("???", BattleLogFormatter.KindName(null));
+            Assert.AreEqual("MORTAL", BattleLogFormatter.KindName(CardKind.Person));
+            Assert.AreEqual("???", BattleLogFormatter.KindName((CardKind?)null));
         }
     }
 }
