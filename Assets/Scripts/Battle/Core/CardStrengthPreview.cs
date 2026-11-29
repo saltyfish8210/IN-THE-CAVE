@@ -23,27 +23,13 @@ namespace InTheCave.Battle.Core
                 effectiveFaith = Math.Min(maxFaith, faith + definition.EffectMagnitude);
             }
 
-            int baseStrength;
-            switch (definition.StrengthSource)
-            {
-                case CardStrengthSource.CurrentHope:
-                    baseStrength = hope;
-                    break;
-                case CardStrengthSource.CurrentFaith:
-                    baseStrength = effectiveFaith;
-                    break;
-                default:
-                    baseStrength = definition.ConstantStrength;
-                    break;
-            }
-
-            int bonus = definition.StrengthBonus;
+            int strength = CardStrengthEvaluator.Evaluate(definition, hope, effectiveFaith);
             if (definition.Effect == CardEffectKind.Resolute)
             {
-                bonus += definition.EffectMagnitude * Math.Max(0, resolutePlays);
+                strength += definition.EffectMagnitude * Math.Max(0, resolutePlays);
             }
 
-            return Math.Max(0, baseStrength + bonus);
+            return Math.Max(0, strength);
         }
 
         /// <summary>卡面中间显示的公式文案（不含实际数值）。</summary>

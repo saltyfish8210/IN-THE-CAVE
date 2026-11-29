@@ -60,7 +60,7 @@ public class BattleBootstrap : MonoBehaviour
                   + " enemyDeck=" + setup.EnemyDeck.Length);
 
         BattleEngine engine = CreateEngine(setup);
-        BattleView view = CreateView(setup, engine.Config.HandSize);
+        BattleView view = CreateView(setup, engine.Config);
         IBattleDecisionProvider enemyProvider = BuildEnemyProvider(
             setup.Seed, setup.EnemyAiProfile, setup.EnemyId);
 
@@ -124,18 +124,19 @@ public class BattleBootstrap : MonoBehaviour
             CardEffectRegistry.Default);
     }
 
-    private BattleView CreateView(BattleSetup setup, int handSize)
+    private BattleView CreateView(BattleSetup setup, BattleConfig config)
     {
         return BattleView.Create(
             transform,
             new BattleViewContext(
-                handSize,
+                config.HandSize,
                 setup.EnemyName,
                 setup.IsFinal,
                 setup.PlayerDeck,
                 setup.EnemyDeck,
                 _cards,
-                _visuals));
+                _visuals,
+                config));
     }
 
     private static void ReturnToMap()

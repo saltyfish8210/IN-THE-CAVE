@@ -86,7 +86,7 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
-        public void EnemyAiProfiles_OnlyStupidHasSpecialPersonality()
+        public void EnemyAiProfiles_HaveExpectedOrderAndRiskStyles()
         {
             Assert.AreEqual(BattleAiOrderStyle.StrengthDescending,
                 BattleContent.GetEnemyDefinition("the stupid").AiProfile.OrderStyle);

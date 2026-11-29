@@ -239,7 +239,7 @@ public sealed class BattleFlowController : MonoBehaviour
         {
             PairResolution pair = _engine.ResolveNextPair();
             UpdateStats();
-            _view.ShowPairResolution(pair, !_autoPlay);
+            _view.ShowPairResolution(pair, _engine.RoundNumber, !_autoPlay);
             _view.SetRoundPair(_engine.RoundNumber, pair.PairNumber, _engine.Config.HandSize);
 
             if (_autoPlay)

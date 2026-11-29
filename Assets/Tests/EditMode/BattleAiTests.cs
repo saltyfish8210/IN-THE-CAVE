@@ -62,6 +62,33 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void RiskStyles_CanChooseDifferentOrders()
+        {
+            BattleAiView view = View(
+                new[] { CardKind.Silence, CardKind.HeadlessBuddha, CardKind.GiantBuddha },
+                new[] { CardKind.Person, CardKind.Corpse, CardKind.Silence },
+                ownHope: 4, ownFaith: 4, opponentHope: 5, opponentFaith: 3);
+
+            var conservative = BattleAi.ChooseOrder(
+                view, BattleConfig.Default, CardCatalog.Default, CardEffectRegistry.Default,
+                null, new BattleEnemyAiProfile(
+                    BattleAiOrderStyle.Adaptive, string.Empty, BattleAiRiskStyle.Conservative));
+            var aggressive = BattleAi.ChooseOrder(
+                view, BattleConfig.Default, CardCatalog.Default, CardEffectRegistry.Default,
+                null, new BattleEnemyAiProfile(
+                    BattleAiOrderStyle.Adaptive, string.Empty, BattleAiRiskStyle.Aggressive));
+            var perfect = BattleAi.ChooseOrder(
+                view, BattleConfig.Default, CardCatalog.Default, CardEffectRegistry.Default,
+                null, new BattleEnemyAiProfile(
+                    BattleAiOrderStyle.Adaptive, string.Empty, BattleAiRiskStyle.Perfect));
+
+            Assert.IsTrue(BattleOrder.IsValid(conservative, 3));
+            Assert.IsTrue(BattleOrder.IsValid(aggressive, 3));
+            CollectionAssert.AreNotEqual(conservative, aggressive);
+            CollectionAssert.AreEqual(conservative, perfect);
+        }
+
+        [Test]
         public void ChooseOrder_HandlesDuplicateCards()
         {
             BattleAiView view = View(

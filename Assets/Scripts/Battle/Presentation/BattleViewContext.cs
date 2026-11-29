@@ -11,7 +11,8 @@ public sealed class BattleViewContext
         IReadOnlyList<CardKind> playerDeck = null,
         IReadOnlyList<CardKind> enemyDeck = null,
         CardCatalog cards = null,
-        CardVisualCatalog visuals = null)
+        CardVisualCatalog visuals = null,
+        BattleConfig config = null)
     {
         HandSize = handSize;
         EnemyName = enemyName ?? string.Empty;
@@ -20,6 +21,7 @@ public sealed class BattleViewContext
         EnemyDeck = enemyDeck;
         Cards = cards ?? CardCatalog.Default;
         Visuals = visuals ?? CardVisualCatalog.Default;
+        Config = config ?? BattleConfig.Default;
     }
 
     public int HandSize { get; }
@@ -29,4 +31,5 @@ public sealed class BattleViewContext
     public IReadOnlyList<CardKind> EnemyDeck { get; }
     public CardCatalog Cards { get; }
     public CardVisualCatalog Visuals { get; }
+    public BattleConfig Config { get; }
 }

@@ -32,6 +32,7 @@ public sealed class BattleView : IBattleView
     private BattleOverlayView _overlay;
     private string _enemyName = "Enemy";
     private CardCatalog _cards = CardCatalog.Default;
+    private BattleConfig _config = BattleConfig.Default;
 
     public event Action<IReadOnlyList<int>> OrderLockRequested;
     public event Action ContinueRequested;
@@ -135,7 +136,10 @@ public sealed class BattleView : IBattleView
         _widgets.Message.text = "Both orders are locked — resolving pairs...";
     }
 
-    public void ShowPairResolution(PairResolution resolution, bool waitForClick)
+    public void ShowPairResolution(
+        PairResolution resolution,
+        int roundNumber,
+        bool waitForClick)
     {
         _mode = Mode.Resolving;
         _hand.ShowReveal(
@@ -143,7 +147,9 @@ public sealed class BattleView : IBattleView
             resolution.EnemyCard,
             resolution.PlayerStrength,
             resolution.EnemyStrength);
-        string message = FormatPairMessage(resolution);
+
+        string message = PairResolutionFormatter.Format(
+            resolution, _cards, _config, _enemyName, roundNumber);
         if (waitForClick)
         {
             message += "\nClick left mouse to continue.";
@@ -266,36 +272,6 @@ public sealed class BattleView : IBattleView
         }
     }
 
-    private string FormatPairMessage(PairResolution resolution)
-    {
-        string playerName = BattleText.KindName(resolution.PlayerCard, _cards);
-        string enemyName = BattleText.KindName(resolution.EnemyCard, _cards);
-
-        string outcome;
-        switch (resolution.Outcome)
-        {
-            case PairOutcome.PlayerWin:
-                outcome = "You win — " + _enemyName + " loses "
-                          + resolution.EnemyFaithLoss + " FAITH";
-                break;
-            case PairOutcome.EnemyWin:
-                outcome = _enemyName + " wins — you lose "
-                          + resolution.PlayerFaithLoss + " FAITH";
-                break;
-            default:
-                outcome = "Tie — you lose " + resolution.PlayerFaithLoss
-                          + ", " + _enemyName + " loses " + resolution.EnemyFaithLoss + " FAITH";
-                break;
-        }
-
-        return "PAIR " + resolution.PairNumber
-               + " — You " + playerName + " (STR " + resolution.PlayerStrength + ")"
-               + " vs " + _enemyName + " " + enemyName + " (STR " + resolution.EnemyStrength + ")"
-               + (resolution.ForcedWinnerApplied ? " [effect override]" : string.Empty)
-               + (resolution.ResultSwapped ? " [CAVE swap]" : string.Empty)
-               + ": " + outcome + ".";
-    }
-
     private void Build(Transform parent, BattleViewContext context)
     {
         BattleUiFactory.EnsureEventSystem();
@@ -304,6 +280,7 @@ public sealed class BattleView : IBattleView
 
         _enemyName = string.IsNullOrEmpty(context.EnemyName) ? "Enemy" : context.EnemyName;
         _cards = context.Cards ?? CardCatalog.Default;
+        _config = context.Config ?? BattleConfig.Default;
 
         _widgets = BattleLayout.Build(root, _enemyName, context.IsFinal);
         _widgets.ReferenceText.text = "CARD STRENGTH & EFFECTS\n\n"

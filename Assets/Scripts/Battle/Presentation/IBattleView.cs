@@ -32,7 +32,7 @@ public interface IBattleView
         IReadOnlyList<CardKind> playerHand,
         IReadOnlyList<CardKind> enemyHand);
 
-    void ShowPairResolution(PairResolution resolution, bool waitForClick);
+    void ShowPairResolution(PairResolution resolution, int roundNumber, bool waitForClick);
     void ShowRoundEnd(int round);
     void ShowGameOver(
         BattleOutcome outcome,
