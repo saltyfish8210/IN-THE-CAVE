@@ -69,6 +69,34 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void ResolveAllPairs_UsesLockedOrderLeftToRight()
+        {
+            CardKind[] playerHand = { CardKind.Person, CardKind.Statue, CardKind.Corpse };
+            CardKind[] enemyHand = { CardKind.Statue, CardKind.Person, CardKind.Fool };
+            BattleEngine engine = BattleFixtures.CreateEngineWithDeal(
+                playerHand, new[] { CardKind.Person, CardKind.Statue },
+                enemyHand, new[] { CardKind.Person, CardKind.Statue });
+            engine.StartBattle();
+
+            Assert.IsTrue(engine.TryLockOrder(BattleSide.Player, new[] { 2, 0, 1 }));
+            Assert.IsTrue(engine.TryLockOrder(BattleSide.Enemy, new[] { 1, 2, 0 }));
+
+            while (engine.CanResolveNextPair)
+            {
+                engine.ResolveNextPair();
+            }
+
+            Assert.AreEqual(3, engine.ResolvedPairs.Count);
+            int[] playerExpected = { 2, 0, 1 };
+            int[] enemyExpected = { 1, 2, 0 };
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(playerHand[playerExpected[i]], engine.ResolvedPairs[i].PlayerCard, "player pair " + i);
+                Assert.AreEqual(enemyHand[enemyExpected[i]], engine.ResolvedPairs[i].EnemyCard, "enemy pair " + i);
+            }
+        }
+
+        [Test]
         public void ResolveNextPair_UsesUpdatedResourcesForLaterPairs()
         {
             BattleEngine engine = BattleFixtures.CreateEngineWithDeal(
