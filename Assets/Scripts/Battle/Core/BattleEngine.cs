@@ -249,7 +249,7 @@ namespace InTheCave.Battle.Core
                 playerCard,
                 enemyCard,
                 message: PairResolutionFormatter.Format(
-                    resolution, Cards, Config, EnemyDisplayName)));
+                    resolution, Cards, Config, EnemyDisplayName, RoundNumber)));
 
             RaiseResourceEvents(resolution, pairNumber);
 

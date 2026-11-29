@@ -426,6 +426,18 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void PairResolutionFormatter_ShowsRoundPairStrengthAndWinner()
+        {
+            PairResolution pair = Resolve(CardKind.Statue, CardKind.Corpse);
+            string text = PairResolutionFormatter.Format(
+                pair, CardCatalog.Default, BattleConfig.Default, "The Stupid", 2);
+
+            StringAssert.Contains("ROUND 2 · PAIR 1", text);
+            StringAssert.Contains("STR 5 : 1", text);
+            StringAssert.Contains("The Stupid wins", text);
+        }
+
+        [Test]
         public void PairResolutionFormatter_IncludesStrengthAndLoss()
         {
             PairResolution pair = Resolve(CardKind.Corpse, CardKind.Statue);

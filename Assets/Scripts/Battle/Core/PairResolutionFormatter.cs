@@ -10,7 +10,8 @@ namespace InTheCave.Battle.Core
             PairResolution resolution,
             CardCatalog cards,
             BattleConfig config,
-            string enemyDisplayName)
+            string enemyDisplayName,
+            int roundNumber = 0)
         {
             CardCatalog catalog = cards ?? CardCatalog.Default;
             BattleConfig battleConfig = config ?? BattleConfig.Default;
@@ -20,10 +21,14 @@ namespace InTheCave.Battle.Core
             string enemyName = BattleText.KindName(resolution.EnemyCard, catalog);
 
             StringBuilder sb = new StringBuilder();
-            sb.Append("PAIR ").Append(resolution.PairNumber).Append(" — You ");
-            sb.Append(playerName).Append(" (STR ").Append(resolution.PlayerStrength).Append(")");
-            sb.Append(" vs ").Append(enemy).Append(" ");
-            sb.Append(enemyName).Append(" (STR ").Append(resolution.EnemyStrength).Append(")");
+            if (roundNumber > 0)
+            {
+                sb.Append("ROUND ").Append(roundNumber).Append(" · ");
+            }
+            sb.Append("PAIR ").Append(resolution.PairNumber).Append(" — You ").Append(playerName);
+            sb.Append(" vs ").Append(enemy).Append(" ").Append(enemyName);
+            sb.Append(" — STR ").Append(resolution.PlayerStrength)
+              .Append(" : ").Append(resolution.EnemyStrength);
 
             if (resolution.ForcedWinnerApplied)
             {
@@ -34,12 +39,12 @@ namespace InTheCave.Battle.Core
                 sb.Append(" [CAVE swap]");
             }
 
-            sb.Append(": ");
+            sb.Append(" — ");
 
             switch (resolution.Outcome)
             {
                 case PairOutcome.PlayerWin:
-                    sb.Append("you win. ").Append(enemy).Append(" loses ")
+                    sb.Append("You win. ").Append(enemy).Append(" loses ")
                       .Append(LossText(
                           resolution.EnemyFaithLoss,
                           resolution.EnemyHopeBefore,
@@ -57,11 +62,11 @@ namespace InTheCave.Battle.Core
                 default:
                     if (resolution.PlayerFaithLoss == resolution.EnemyFaithLoss)
                     {
-                        sb.Append("tie. Both lose ").Append(resolution.PlayerFaithLoss).Append(" FAITH");
+                        sb.Append("Tie. Both lose ").Append(resolution.PlayerFaithLoss).Append(" FAITH");
                     }
                     else
                     {
-                        sb.Append("tie. You lose ").Append(resolution.PlayerFaithLoss)
+                        sb.Append("Tie. You lose ").Append(resolution.PlayerFaithLoss)
                           .Append(" FAITH, ").Append(enemy).Append(" loses ")
                           .Append(resolution.EnemyFaithLoss).Append(" FAITH");
                     }
