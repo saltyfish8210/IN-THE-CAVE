@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- `cardbattle` 场景 `useDeepSeekAi=1`；没有 Key 时自动回退本地 AI。
+- `cardbattle` 场景当前 `useDeepSeekAi=0`（统一关闭 DeepSeek）；设为 1 且配置 Key 时才启用，没有 Key 自动回退本地 AI。
 - 战斗改为每局一次请求，返回 **出牌顺序**，而不是单个 `card_index`。
 - 双方手牌公开，顺序永远隐藏；不再有隐藏手牌/隐藏牌堆开关。
 
