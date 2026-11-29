@@ -19,6 +19,7 @@ MonoBehaviour:
   strengthBonus: 1
   effectKind: 2
   effectMagnitude: 0
+  effectMagnitude2: 0
   isBuddhaClass: 0
   isPlaceholder: 0
   effectDescription: loses to CORPSE regardless of strength

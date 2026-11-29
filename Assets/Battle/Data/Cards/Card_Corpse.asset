@@ -18,7 +18,8 @@ MonoBehaviour:
   constantStrength: 1
   strengthBonus: 0
   effectKind: 1
-  effectMagnitude: 0
+  effectMagnitude: 1
+  effectMagnitude2: 1
   isBuddhaClass: 0
   isPlaceholder: 0
   effectDescription: self FAITH-1 before strength; beats Buddha-class; a Buddha-class

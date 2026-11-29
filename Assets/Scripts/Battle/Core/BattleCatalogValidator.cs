@@ -47,9 +47,49 @@ namespace InTheCave.Battle.Core
                 {
                     issues.Add("Card " + kind + " has negative constant strength.");
                 }
+
+                ValidateEffectMagnitudes(kind, definition, issues);
             }
 
             return issues;
+        }
+
+        private static void ValidateEffectMagnitudes(
+            CardKind kind,
+            CardDefinition definition,
+            List<string> issues)
+        {
+            switch (definition.Effect)
+            {
+                case CardEffectKind.CorpseBeatsBuddhaClass:
+                    RequireMagnitude(kind, definition, 1, false, issues);
+                    RequireMagnitude(kind, definition, 1, true, issues);
+                    break;
+                case CardEffectKind.HeadlessBuddhaOpponentFaithLoss:
+                case CardEffectKind.PeaceReduceBaseFaithLoss:
+                case CardEffectKind.GiantBuddhaFaithBeforeStrength:
+                    RequireMagnitude(kind, definition, 1, false, issues);
+                    break;
+                case CardEffectKind.Resolute:
+                    RequireMagnitude(kind, definition, 1, false, issues);
+                    RequireMagnitude(kind, definition, 1, true, issues);
+                    break;
+            }
+        }
+
+        private static void RequireMagnitude(
+            CardKind kind,
+            CardDefinition definition,
+            int minimum,
+            bool secondary,
+            List<string> issues)
+        {
+            int value = secondary ? definition.EffectMagnitude2 : definition.EffectMagnitude;
+            if (value >= minimum) return;
+
+            issues.Add("Card " + kind + " effect " + definition.Effect
+                       + " requires " + (secondary ? "effectMagnitude2" : "effectMagnitude")
+                       + " >= " + minimum + ".");
         }
     }
 }

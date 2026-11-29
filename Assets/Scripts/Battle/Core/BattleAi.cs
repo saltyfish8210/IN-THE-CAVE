@@ -43,8 +43,8 @@ namespace InTheCave.Battle.Core
                 return ChooseStyledOrder(view, cards, style, rng);
             }
 
-            List<int[]> ownOrders = BattleOrder.EnumeratePermutations(count);
-            List<int[]> opponentOrders = BattleOrder.EnumeratePermutations(count);
+            IReadOnlyList<int[]> ownOrders = BattleOrder.EnumeratePermutations(count);
+            IReadOnlyList<int[]> opponentOrders = BattleOrder.EnumeratePermutations(count);
 
             double bestWorst = double.NegativeInfinity;
             double bestAverage = double.NegativeInfinity;

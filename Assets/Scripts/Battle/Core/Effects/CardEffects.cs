@@ -18,13 +18,22 @@ namespace InTheCave.Battle.Core
 
         public void OnBeforeStrength(CardPairContext context, BattleSide owner)
         {
-            context.AddFaithDelta(owner, -1);
+            CardDefinition definition = context.Definition(owner);
+            int selfLoss = definition.EffectMagnitude;
+            if (selfLoss > 0)
+            {
+                context.AddFaithDelta(owner, -selfLoss);
+            }
 
             BattleSide opponent = Opponent(owner);
             if (context.IsBuddhaClass(opponent))
             {
                 context.ForceWinner(owner);
-                context.ReplaceDefeatFaithLossWithHope(opponent, 1);
+                int hopeLoss = definition.EffectMagnitude2;
+                if (hopeLoss > 0)
+                {
+                    context.ReplaceDefeatFaithLossWithHope(opponent, hopeLoss);
+                }
             }
         }
 
@@ -67,8 +76,11 @@ namespace InTheCave.Battle.Core
 
         public void OnBeforeStrength(CardPairContext context, BattleSide owner)
         {
+            int drain = context.Definition(owner).EffectMagnitude;
+            if (drain <= 0) return;
+
             BattleSide opponent = owner == BattleSide.Player ? BattleSide.Enemy : BattleSide.Player;
-            context.AddFaithDelta(opponent, -1);
+            context.AddFaithDelta(opponent, -drain);
         }
     }
 
@@ -79,8 +91,11 @@ namespace InTheCave.Battle.Core
 
         public void OnBeforeStrength(CardPairContext context, BattleSide owner)
         {
-            context.ReduceFaithLoss(BattleSide.Player, 1);
-            context.ReduceFaithLoss(BattleSide.Enemy, 1);
+            int reduction = context.Definition(owner).EffectMagnitude;
+            if (reduction <= 0) return;
+
+            context.ReduceFaithLoss(BattleSide.Player, reduction);
+            context.ReduceFaithLoss(BattleSide.Enemy, reduction);
         }
     }
 
@@ -91,7 +106,11 @@ namespace InTheCave.Battle.Core
 
         public void OnBeforeStrength(CardPairContext context, BattleSide owner)
         {
-            context.AddFaithDelta(owner, 2);
+            int gain = context.Definition(owner).EffectMagnitude;
+            if (gain > 0)
+            {
+                context.AddFaithDelta(owner, gain);
+            }
         }
     }
 
@@ -104,8 +123,18 @@ namespace InTheCave.Battle.Core
 
         public void OnBeforeStrength(CardPairContext context, BattleSide owner)
         {
-            context.AddStrengthBonus(owner, context.ResolutePlays(owner));
-            context.ReduceFaithLoss(owner, 1);
+            CardDefinition definition = context.Definition(owner);
+            int growth = definition.EffectMagnitude;
+            if (growth > 0)
+            {
+                context.AddStrengthBonus(owner, growth * context.ResolutePlays(owner));
+            }
+
+            int reduction = definition.EffectMagnitude2;
+            if (reduction > 0)
+            {
+                context.ReduceFaithLoss(owner, reduction);
+            }
         }
     }
 }

@@ -18,7 +18,8 @@ MonoBehaviour:
   constantStrength: 0
   strengthBonus: 0
   effectKind: 6
-  effectMagnitude: 0
+  effectMagnitude: 2
+  effectMagnitude2: 0
   isBuddhaClass: 1
   isPlaceholder: 0
   effectDescription: owner gains 2 FAITH before strength is calculated

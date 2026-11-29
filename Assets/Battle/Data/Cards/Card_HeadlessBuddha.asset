@@ -18,7 +18,8 @@ MonoBehaviour:
   constantStrength: 0
   strengthBonus: 0
   effectKind: 4
-  effectMagnitude: 0
+  effectMagnitude: 1
+  effectMagnitude2: 0
   isBuddhaClass: 1
   isPlaceholder: 0
   effectDescription: the opponent loses 1 FAITH

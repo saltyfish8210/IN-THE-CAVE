@@ -18,7 +18,8 @@ namespace InTheCave.Battle.Core
             bool isBuddhaClass,
             bool isPlaceholder,
             string effectDescription,
-            int strengthBonus = 0)
+            int strengthBonus = 0,
+            int effectMagnitude2 = 0)
         {
             if (string.IsNullOrEmpty(displayName))
             {
@@ -32,6 +33,7 @@ namespace InTheCave.Battle.Core
             StrengthBonus = Math.Max(0, strengthBonus);
             Effect = effect;
             EffectMagnitude = Math.Max(0, effectMagnitude);
+            EffectMagnitude2 = Math.Max(0, effectMagnitude2);
             IsBuddhaClass = isBuddhaClass;
             IsPlaceholder = isPlaceholder;
             EffectDescription = effectDescription ?? string.Empty;
@@ -44,6 +46,7 @@ namespace InTheCave.Battle.Core
         public int StrengthBonus { get; }
         public CardEffectKind Effect { get; }
         public int EffectMagnitude { get; }
+        public int EffectMagnitude2 { get; }
         public bool IsBuddhaClass { get; }
         public bool IsPlaceholder { get; }
         public string EffectDescription { get; }

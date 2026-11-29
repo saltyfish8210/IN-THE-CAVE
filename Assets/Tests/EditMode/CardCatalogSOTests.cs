@@ -47,6 +47,7 @@ namespace InTheCave.Battle.Tests
             card.strengthBonus = 2;
             card.effectKind = CardEffectKind.None;
             card.effectMagnitude = 0;
+            card.effectMagnitude2 = 1;
             card.isBuddhaClass = true;
             card.isPlaceholder = false;
             card.effectDescription = "custom effect";
@@ -59,6 +60,7 @@ namespace InTheCave.Battle.Tests
             Assert.AreEqual(2, definition.StrengthBonus);
             Assert.AreEqual("6", definition.StrengthDescription);
             Assert.IsTrue(definition.IsBuddhaClass);
+            Assert.AreEqual(1, definition.EffectMagnitude2);
             Assert.AreEqual("custom effect", definition.EffectDescription);
         }
 
@@ -134,6 +136,8 @@ namespace InTheCave.Battle.Tests
                 Assert.AreEqual(expected.ConstantStrength, actual.ConstantStrength, label + " constant strength");
                 Assert.AreEqual(expected.StrengthBonus, actual.StrengthBonus, label + " strength bonus");
                 Assert.AreEqual(expected.Effect, actual.Effect, label + " effect");
+                Assert.AreEqual(expected.EffectMagnitude, actual.EffectMagnitude, label + " effect magnitude");
+                Assert.AreEqual(expected.EffectMagnitude2, actual.EffectMagnitude2, label + " effect magnitude 2");
                 Assert.AreEqual(expected.IsBuddhaClass, actual.IsBuddhaClass, label + " Buddha class");
             }
         }

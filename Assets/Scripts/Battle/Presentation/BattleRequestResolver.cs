@@ -1,4 +1,5 @@
 using System;
+using InTheCave.Battle.Content;
 using InTheCave.Battle.Core;
 using UnityEngine;
 

@@ -19,6 +19,7 @@ MonoBehaviour:
   strengthBonus: 0
   effectKind: 0
   effectMagnitude: 0
+  effectMagnitude2: 0
   isBuddhaClass: 0
   isPlaceholder: 0
   effectDescription: none

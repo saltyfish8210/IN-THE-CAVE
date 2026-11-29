@@ -18,7 +18,8 @@ MonoBehaviour:
   constantStrength: 2
   strengthBonus: 0
   effectKind: 7
-  effectMagnitude: 0
+  effectMagnitude: 1
+  effectMagnitude2: 1
   isBuddhaClass: 0
   isPlaceholder: 0
   effectDescription: strength 2, +1 for each previous play this battle; when it loses

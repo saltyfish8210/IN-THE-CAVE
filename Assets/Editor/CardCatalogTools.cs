@@ -166,6 +166,7 @@ public static class CardCatalogTools
         card.strengthBonus = definition.StrengthBonus;
         card.effectKind = definition.Effect;
         card.effectMagnitude = definition.EffectMagnitude;
+        card.effectMagnitude2 = definition.EffectMagnitude2;
         card.isBuddhaClass = definition.IsBuddhaClass;
         card.isPlaceholder = definition.IsPlaceholder;
         card.effectDescription = definition.EffectDescription;

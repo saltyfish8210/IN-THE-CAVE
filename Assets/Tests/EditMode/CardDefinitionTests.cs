@@ -39,6 +39,18 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void EffectMagnitudes_MatchCurrentRules()
+        {
+            Assert.AreEqual(1, CardCatalog.Default.Get(CardKind.Corpse).EffectMagnitude);
+            Assert.AreEqual(1, CardCatalog.Default.Get(CardKind.Corpse).EffectMagnitude2);
+            Assert.AreEqual(1, CardCatalog.Default.Get(CardKind.HeadlessBuddha).EffectMagnitude);
+            Assert.AreEqual(1, CardCatalog.Default.Get(CardKind.Silence).EffectMagnitude);
+            Assert.AreEqual(2, CardCatalog.Default.Get(CardKind.GiantBuddha).EffectMagnitude);
+            Assert.AreEqual(1, CardCatalog.Default.Get(CardKind.Resolute).EffectMagnitude);
+            Assert.AreEqual(1, CardCatalog.Default.Get(CardKind.Resolute).EffectMagnitude2);
+        }
+
+        [Test]
         public void Child_StrengthIsHopePlusOne_AndLosesToCorpse()
         {
             CardDefinition child = CardCatalog.Default.Get(CardKind.Child);

@@ -18,7 +18,8 @@ MonoBehaviour:
   constantStrength: 1
   strengthBonus: 0
   effectKind: 5
-  effectMagnitude: 0
+  effectMagnitude: 1
+  effectMagnitude2: 0
   isBuddhaClass: 0
   isPlaceholder: 0
   effectDescription: both sides' base FAITH loss is reduced by 1 this pair;

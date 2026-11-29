@@ -48,6 +48,25 @@ namespace InTheCave.Battle.Tests
         }
 
         [Test]
+        public void MissingEffectMagnitude_IsReported()
+        {
+            List<CardDefinition> definitions = CardDefinitionDefaults.CreateAll()
+                .Select(d => d.Kind == CardKind.GiantBuddha
+                    ? new CardDefinition(
+                        CardKind.GiantBuddha, "GIANT BUDDHA",
+                        CardStrengthSource.CurrentFaith, 0,
+                        CardEffectKind.GiantBuddhaFaithBeforeStrength, 0,
+                        true, false, "owner gains FAITH")
+                    : d)
+                .ToList();
+
+            IReadOnlyList<string> issues = BattleCatalogValidator.Validate(
+                new CardCatalog(definitions), CardEffectRegistry.Default);
+
+            StringAssert.Contains("effectMagnitude", string.Join(" ", issues));
+        }
+
+        [Test]
         public void NullInputs_AreReported()
         {
             Assert.IsNotEmpty(BattleCatalogValidator.Validate(null, CardEffectRegistry.Default));

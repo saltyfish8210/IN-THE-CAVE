@@ -20,6 +20,7 @@ namespace InTheCave.Battle.Content
         public int strengthBonus = 0;
         public CardEffectKind effectKind = CardEffectKind.None;
         public int effectMagnitude = 0;
+        public int effectMagnitude2 = 0;
         public bool isBuddhaClass = false;
         public bool isPlaceholder = false;
 
@@ -49,7 +50,8 @@ namespace InTheCave.Battle.Content
                 isBuddhaClass,
                 isPlaceholder,
                 effectDescription,
-                strengthBonus);
+                strengthBonus,
+                effectMagnitude2);
         }
 
         private void OnValidate()

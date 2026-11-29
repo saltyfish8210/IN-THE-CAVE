@@ -31,8 +31,7 @@ namespace InTheCave.Battle.DeepSeek
                           + " cards, and BOTH hands are revealed to the opponent.");
             sb.AppendLine("Each side then secretly chooses a permutation (order) of its hand indices. Both orders are revealed after both lock; order cannot change.");
             sb.AppendLine("The three pairs resolve sequentially in the locked order. HOPE/FAITH change after each pair, so a card's strength can change between pairs.");
-            sb.AppendLine("Strength: MORTAL uses current HOPE; CHILD uses current HOPE + 1; STATUE uses current FAITH; CORPSE uses constant 1; FOOL uses constant 3; BUDDHA HEAD uses current FAITH; CAVE uses current HOPE; PEACE uses constant 1; GIANT BUDDHA uses current FAITH; RESOLUTE uses 2 plus 1 for each previous play this battle.");
-            sb.AppendLine("All card effects trigger before strength is calculated. CORPSE loses 1 FAITH itself, always beats Buddha-class cards (STATUE, BUDDHA HEAD, GIANT BUDDHA, CAVE), and a losing Buddha-class opponent loses 1 HOPE instead of 2 FAITH. CHILD loses to CORPSE regardless of strength. BUDDHA HEAD makes the opponent lose 1 FAITH before strength. CAVE swaps the winner and loser of the pair (a tie stays a tie). PEACE reduces base FAITH loss by 1 for both sides this pair. GIANT BUDDHA gains 2 FAITH before strength (capped at 5). RESOLUTE gains +1 strength for each previous play this battle and reduces its own FAITH loss by 1 when it loses or ties.");
+            sb.AppendLine("All card effects trigger before strength is calculated. Effects that depend on the pair result are registered before strength and applied after the result.");
             sb.AppendLine("Pair result: higher strength wins; equal strength is a tie. The loser loses "
                           + battle.PairLoserFaithLoss + " FAITH; on a tie both sides lose "
                           + battle.PairTieFaithLoss + " FAITH; the winner loses nothing.");

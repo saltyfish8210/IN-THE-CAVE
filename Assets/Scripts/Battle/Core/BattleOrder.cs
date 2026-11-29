@@ -61,12 +61,31 @@ namespace InTheCave.Battle.Core
             return new List<int>(order).AsReadOnly();
         }
 
-        /// <summary>枚举 0..count-1 的所有排列；3 张牌 = 6 种。</summary>
-        public static List<int[]> EnumeratePermutations(int count)
+        private static readonly Dictionary<int, IReadOnlyList<int[]>> PermutationCache =
+            new Dictionary<int, IReadOnlyList<int[]>>();
+
+        /// <summary>枚举 0..count-1 的所有排列；3 张牌 = 6 种。结果缓存复用。</summary>
+        public static IReadOnlyList<int[]> EnumeratePermutations(int count)
         {
-            List<int[]> results = new List<int[]>();
-            BuildPermutations(count, new int[count], new bool[count], 0, results);
-            return results;
+            if (count <= 0)
+            {
+                return new List<int[]>().AsReadOnly();
+            }
+
+            lock (PermutationCache)
+            {
+                IReadOnlyList<int[]> cached;
+                if (PermutationCache.TryGetValue(count, out cached))
+                {
+                    return cached;
+                }
+
+                List<int[]> results = new List<int[]>();
+                BuildPermutations(count, new int[count], new bool[count], 0, results);
+                IReadOnlyList<int[]> readOnly = results.AsReadOnly();
+                PermutationCache[count] = readOnly;
+                return readOnly;
+            }
         }
 
         private static void BuildPermutations(

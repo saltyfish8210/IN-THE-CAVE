@@ -19,6 +19,7 @@ MonoBehaviour:
   strengthBonus: 0
   effectKind: 3
   effectMagnitude: 0
+  effectMagnitude2: 0
   isBuddhaClass: 1
   isPlaceholder: 0
   effectDescription: swaps the winner and loser of this pair

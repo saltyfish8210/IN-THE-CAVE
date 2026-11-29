@@ -52,8 +52,9 @@ namespace InTheCave.Battle.Core
             Add(result, new CardDefinition(
                 CardKind.Corpse, "CORPSE",
                 CardStrengthSource.Constant, 1,
-                CardEffectKind.CorpseBeatsBuddhaClass, 0,
-                false, false, "self FAITH-1 before strength; beats Buddha-class; a Buddha-class opponent loses 1 HOPE instead of 2 FAITH"));
+                CardEffectKind.CorpseBeatsBuddhaClass, 1,
+                false, false, "self FAITH-1 before strength; beats Buddha-class; a Buddha-class opponent loses 1 HOPE instead of 2 FAITH",
+                0, 1));
 
             Add(result, new CardDefinition(
                 CardKind.Fool, "FOOL",
@@ -76,26 +77,27 @@ namespace InTheCave.Battle.Core
             Add(result, new CardDefinition(
                 CardKind.HeadlessBuddha, "BUDDHA HEAD",
                 CardStrengthSource.CurrentFaith, 0,
-                CardEffectKind.HeadlessBuddhaOpponentFaithLoss, 0,
+                CardEffectKind.HeadlessBuddhaOpponentFaithLoss, 1,
                 true, false, "the opponent loses 1 FAITH"));
 
             Add(result, new CardDefinition(
                 CardKind.Silence, "PEACE",
                 CardStrengthSource.Constant, 1,
-                CardEffectKind.PeaceReduceBaseFaithLoss, 0,
+                CardEffectKind.PeaceReduceBaseFaithLoss, 1,
                 false, false, "both sides' base FAITH loss is reduced by 1 this pair; CORPSE self-loss still applies"));
 
             Add(result, new CardDefinition(
                 CardKind.GiantBuddha, "GIANT BUDDHA",
                 CardStrengthSource.CurrentFaith, 0,
-                CardEffectKind.GiantBuddhaFaithBeforeStrength, 0,
+                CardEffectKind.GiantBuddhaFaithBeforeStrength, 2,
                 true, false, "owner gains 2 FAITH before strength is calculated"));
 
             Add(result, new CardDefinition(
                 CardKind.Resolute, "RESOLUTE",
                 CardStrengthSource.Constant, 2,
-                CardEffectKind.Resolute, 0,
-                false, false, "strength 2, +1 for each previous play this battle; when it loses or ties, its FAITH loss is reduced by 1"));
+                CardEffectKind.Resolute, 1,
+                false, false, "strength 2, +1 for each previous play this battle; when it loses or ties, its FAITH loss is reduced by 1",
+                0, 1));
 
             return result;
         }
