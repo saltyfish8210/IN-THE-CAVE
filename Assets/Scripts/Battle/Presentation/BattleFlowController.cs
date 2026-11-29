@@ -279,6 +279,10 @@ public sealed class BattleFlowController : MonoBehaviour
 
     private static IEnumerator WaitForLeftClick()
     {
+        // GetMouseButtonDown stays true for the whole frame. After a click
+        // advances one pair, the next wait would immediately return in the
+        // same frame and skip the following pair; wait one frame first.
+        yield return null;
         while (!Input.GetMouseButtonDown(0))
         {
             yield return null;
