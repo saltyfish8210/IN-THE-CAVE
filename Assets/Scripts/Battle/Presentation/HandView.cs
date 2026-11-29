@@ -12,6 +12,7 @@ public sealed class HandView
     private const float PlayerHandY = -270f;
     private const float EnemyHandY = 290f;
     private const float RevealSpacing = 220f;
+    private const float RevealShift = 28f;
 
     private readonly CardFaceView[] _playerCards;
     private readonly CardFaceView[] _enemyCards;
@@ -65,10 +66,12 @@ public sealed class HandView
 
         _playerReveal = new CardFaceView(
             root, "PlayerReveal", BattleUiConstants.CardSize,
-            new Vector2(-RevealSpacing * 0.5f, 10f), cards, visuals, interactive: false);
+            new Vector2(-RevealSpacing * 0.5f - RevealShift, 10f - RevealShift),
+            cards, visuals, interactive: false);
         _enemyReveal = new CardFaceView(
             root, "EnemyReveal", BattleUiConstants.CardSize,
-            new Vector2(RevealSpacing * 0.5f, 10f), cards, visuals, interactive: false);
+            new Vector2(RevealSpacing * 0.5f + RevealShift, 10f + RevealShift),
+            cards, visuals, interactive: false);
         _playerReveal.SetVisible(false);
         _enemyReveal.SetVisible(false);
     }

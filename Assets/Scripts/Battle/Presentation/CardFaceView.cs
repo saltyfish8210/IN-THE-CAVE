@@ -126,14 +126,14 @@ public sealed class CardFaceView
         CardDefinition definition = ApplyFace(kind);
         int strength = CardStrengthPreview.Evaluate(
             definition, input.Hope, input.Faith, input.MaxFaith, input.ResolutePlays);
-        _strength.text = "<size=12>STR</size> " + strength;
+        _strength.text = strength.ToString();
     }
 
     /// <summary>揭示已结算的一对时，直接显示本对实际使用的强度。</summary>
     public void SetFaceUpResolved(CardKind kind, int strength)
     {
         ApplyFace(kind);
-        _strength.text = "<size=12>STR</size> " + strength;
+        _strength.text = strength.ToString();
     }
 
     public void SetFaceDown()
@@ -151,11 +151,13 @@ public sealed class CardFaceView
 
         CardDefinition definition = _cards.Get(kind);
         _label.text = definition.DisplayName;
-        _description.text = "STR = " + CardStrengthPreview.Describe(definition)
-                            + "\nEFFECT: "
-                            + (string.IsNullOrEmpty(definition.EffectDescription)
-                                ? "none"
-                                : definition.EffectDescription);
+        string description = "STR = " + CardStrengthPreview.Describe(definition);
+        if (!string.IsNullOrEmpty(definition.EffectDescription)
+            && !string.Equals(definition.EffectDescription, "none", System.StringComparison.OrdinalIgnoreCase))
+        {
+            description += "\nEFFECT: " + definition.EffectDescription;
+        }
+        _description.text = description;
         return definition;
     }
 
