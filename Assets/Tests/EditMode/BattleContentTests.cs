@@ -99,6 +99,15 @@ namespace InTheCave.Battle.Tests
                 BattleContent.GetEnemyDefinition("the sorrowful").AiProfile.OrderStyle);
             Assert.AreEqual(BattleAiOrderStyle.Adaptive,
                 BattleContent.GetEnemyDefinition("leader").AiProfile.OrderStyle);
+
+            Assert.AreEqual(BattleAiRiskStyle.SlightlyAggressive,
+                BattleContent.GetEnemyDefinition("the little").AiProfile.RiskStyle);
+            Assert.AreEqual(BattleAiRiskStyle.Aggressive,
+                BattleContent.GetEnemyDefinition("the lost").AiProfile.RiskStyle);
+            Assert.AreEqual(BattleAiRiskStyle.SlightlyConservative,
+                BattleContent.GetEnemyDefinition("the sorrowful").AiProfile.RiskStyle);
+            Assert.AreEqual(BattleAiRiskStyle.Perfect,
+                BattleContent.GetEnemyDefinition("leader").AiProfile.RiskStyle);
         }
 
         [Test]

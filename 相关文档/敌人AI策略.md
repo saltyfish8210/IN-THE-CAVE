@@ -15,20 +15,41 @@
 
 ## 当前配置
 
-目前**只有 the stupid / the fool 保留特殊人格**：
+the stupid 使用固定排序；其他敌人都是 Adaptive，但风险偏好不同：
 
-| 敌人 | 本地风格 | 人格提示 | 设计意图 |
+| 敌人 | 本地风格 | 风险偏好 | 设计意图 |
 |---|---|---|---|
-| the stupid / the fool | `StrengthDescending`：按当前强度从高到低 | “You are The Stupid (the fool). You tend to play your cards from highest current strength to lowest; you are predictable.” | 可预测、会把强牌过早打光；玩家能通过排序针对。 |
-| 其他敌人 | `Adaptive`：本地 AI 6×6 maximin | 无 | 不发送人格 prompt；DeepSeek 也只用于 the stupid。 |
+| the stupid | `StrengthDescending` | 固定排序，风险偏好不生效 | 可预测、会把强牌过早打光。 |
+| the little（child） | `Adaptive` 6×6 | `SlightlyAggressive` | 略激进：更看平均收益，偶尔接受较差的最坏情况。 |
+| the lost | `Adaptive` 6×6 | `Aggressive` | 激进：主要追求平均/上限，最坏情况权重很低。 |
+| the sorrowful | `Adaptive` 6×6 | `SlightlyConservative` | 略保守：仍然以最坏情况为主，但允许少量平均收益。 |
+| leader | `Adaptive` 6×6 | `Perfect` | maximin + 平均破平 + 确定性选序，当前模型下最稳。 |
 
 `ChildLast` / `Random` / `StrengthAscending` 仍保留在代码中，但当前没有敌人使用，供后续设计。
+
+## 风险偏好
+
+`Adaptive` 对每个自己的顺序计算：
+
+- `worst`：对手 6 种顺序里的最差分数；
+- `average`：对手 6 种顺序的平均分数；
+- 按 `BattleAiRiskStyle` 加权：
+
+| 风格 | 排序分数 |
+|---|---|
+| `Perfect` | `worst`，平均破平，等价随机 |
+| `Conservative` | `worst`，平均破平，等价随机 |
+| `SlightlyConservative` | `0.8*worst + 0.2*average` |
+| `SlightlyAggressive` | `0.4*worst + 0.6*average` |
+| `Aggressive` | `0.1*worst + 0.9*average` |
+
+`profile == null` 时默认 `Conservative`（玩家自动 AI 保持现状）。风险偏好只影响本地 Adaptive；DeepSeek 仍只用于 the stupid。
 
 ## 本地风格实现
 
 `BattleAi.ChooseOrder(view, config, cards, effects, rng, profile)`：
 
-- `profile == null` 或 `Adaptive`：现有 6×6 maximin。
+- `profile == null` 或 `Adaptive`：6×6 推演后按 `RiskStyle` 选序。
 - `StrengthDescending` / `StrengthAscending`：按“当前 HOPE/FAITH/常量 + strengthBonus”算每张牌的强度并排序；平手按手牌索引。
 - `ChildLast`：非孩子牌按强度降序，孩子排最后；没有孩子时退化为强度降序。
 - `Random`：用 `BattleRng` 洗牌；没有 rng 时用回合数派生一个确定的随机种子。
@@ -37,7 +58,7 @@
 
 1. 在 `BattleAiOrderStyle` 枚举尾部加值。
 2. 在 `BattleAi.ChooseStyledOrder` 加分支。
-3. 在 `BattleEnemyAiProfileDefaults` 给敌人配风格/提示。
+3. 在 `BattleEnemyAiProfileDefaults` 给敌人配风格/提示/风险偏好。
 4. 跑 `Tools/Battle/Migrate Enemy AI Profiles` 更新资产。
 5. 加 `BattleAiTests` 用例。
 
@@ -51,8 +72,8 @@
 
 ## 测试
 
-- `BattleAiTests`：强度降序/升序、孩子最后、随机合法、默认 profile（只有 stupid 特殊）。
-- `BattleContentTests`：内置 enemy definitions 的 profile 一致（其他敌人 Adaptive）。
+- `BattleAiTests`：强度降序/升序、孩子最后、随机合法、默认 profile。
+- `BattleContentTests`：内置 enemy definitions 的 order/risk style 一致。
 - `DeepSeekTests`：系统 prompt 包含 the stupid 的人格提示。
 - Play 模式：the stupid 的敌人顺序实测按当前强度降序（例如强度 4/4/3 → 顺序 `0,2,1`）。
 

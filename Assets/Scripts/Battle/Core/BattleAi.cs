@@ -46,7 +46,11 @@ namespace InTheCave.Battle.Core
             IReadOnlyList<int[]> ownOrders = BattleOrder.EnumeratePermutations(count);
             IReadOnlyList<int[]> opponentOrders = BattleOrder.EnumeratePermutations(count);
 
-            double bestWorst = double.NegativeInfinity;
+            BattleAiRiskStyle riskStyle = profile == null
+                ? BattleAiRiskStyle.Conservative
+                : profile.RiskStyle;
+
+            double bestRank = double.NegativeInfinity;
             double bestAverage = double.NegativeInfinity;
             List<int[]> bestOrders = new List<int[]>();
 
@@ -78,16 +82,17 @@ namespace InTheCave.Battle.Core
                 }
 
                 double average = total / opponentOrders.Count;
+                double rank = Rank(worst, average, riskStyle);
 
-                if (worst > bestWorst + TieEpsilon ||
-                    (Math.Abs(worst - bestWorst) <= TieEpsilon && average > bestAverage + TieEpsilon))
+                if (rank > bestRank + TieEpsilon ||
+                    (Math.Abs(rank - bestRank) <= TieEpsilon && average > bestAverage + TieEpsilon))
                 {
-                    bestWorst = worst;
+                    bestRank = rank;
                     bestAverage = average;
                     bestOrders.Clear();
                     bestOrders.Add(ownOrder);
                 }
-                else if (Math.Abs(worst - bestWorst) <= TieEpsilon &&
+                else if (Math.Abs(rank - bestRank) <= TieEpsilon &&
                          Math.Abs(average - bestAverage) <= TieEpsilon)
                 {
                     bestOrders.Add(ownOrder);
@@ -101,6 +106,24 @@ namespace InTheCave.Battle.Core
             }
 
             return new List<int>(chosen).AsReadOnly();
+        }
+
+        private static double Rank(
+            double worst,
+            double average,
+            BattleAiRiskStyle riskStyle)
+        {
+            switch (riskStyle)
+            {
+                case BattleAiRiskStyle.SlightlyConservative:
+                    return worst * 0.8 + average * 0.2;
+                case BattleAiRiskStyle.SlightlyAggressive:
+                    return worst * 0.4 + average * 0.6;
+                case BattleAiRiskStyle.Aggressive:
+                    return worst * 0.1 + average * 0.9;
+                default:
+                    return worst;
+            }
         }
 
         private static IReadOnlyList<int> ChooseStyledOrder(

@@ -230,7 +230,7 @@ namespace BalanceHarness
 
                     enemyOrder = BattleAi.ChooseOrder(
                         enemyView, config, cards, effects, enemyAiRng,
-                        new BattleEnemyAiProfile(enemyStyle, string.Empty));
+                        BuildEnemyProfile(enemy.Id, enemyStyle));
 
                     playerPlayed = playerHand;
                     enemyPlayed = enemyHand;
@@ -292,6 +292,17 @@ namespace BalanceHarness
             return new BattleResult(
                 BattleOutcome.None, MaxRounds, playerHope,
                 resoluteDraws, resolutePlays, lastResoluteStrength, maxResoluteStrength);
+        }
+
+        private static BattleEnemyAiProfile BuildEnemyProfile(
+            string enemyId,
+            BattleAiOrderStyle orderStyle)
+        {
+            BattleEnemyAiProfile defaults = BattleEnemyAiProfileDefaults.For(enemyId);
+            return new BattleEnemyAiProfile(
+                orderStyle,
+                defaults.PersonalityPrompt,
+                defaults.RiskStyle);
         }
 
         private static List<CardKind> Deal(CardKind[] deck, BattleRng rng, int handSize)

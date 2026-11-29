@@ -6,16 +6,22 @@ namespace InTheCave.Battle.Core
     /// </summary>
     public sealed class BattleEnemyAiProfile
     {
-        public BattleEnemyAiProfile(BattleAiOrderStyle orderStyle, string personalityPrompt)
+        public BattleEnemyAiProfile(
+            BattleAiOrderStyle orderStyle,
+            string personalityPrompt,
+            BattleAiRiskStyle riskStyle = BattleAiRiskStyle.Conservative)
         {
             OrderStyle = orderStyle;
             PersonalityPrompt = personalityPrompt ?? string.Empty;
+            RiskStyle = riskStyle;
         }
 
         public BattleAiOrderStyle OrderStyle { get; }
         public string PersonalityPrompt { get; }
+        public BattleAiRiskStyle RiskStyle { get; }
 
         public static BattleEnemyAiProfile Adaptive { get; } =
-            new BattleEnemyAiProfile(BattleAiOrderStyle.Adaptive, string.Empty);
+            new BattleEnemyAiProfile(
+                BattleAiOrderStyle.Adaptive, string.Empty, BattleAiRiskStyle.Conservative);
     }
 }
