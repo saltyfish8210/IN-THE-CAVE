@@ -756,7 +756,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &267036962
 Transform:
   m_ObjectHideFlags: 0
@@ -795,6 +795,7 @@ MonoBehaviour:
   npcId: another the lost
   battleSceneName: cardbattle
   battleEnemyId: the stupid
+  isFinalBattle: 0
   interactKey: 101
   talkHint: {fileID: 0}
 --- !u!212 &267036966
@@ -1429,6 +1430,7 @@ MonoBehaviour:
   npcId: the stupid
   battleSceneName: cardbattle
   battleEnemyId: the stupid
+  isFinalBattle: 0
   interactKey: 101
   talkHint: {fileID: 459342440}
 --- !u!1 &476640929
@@ -1583,23 +1585,30 @@ MonoBehaviour:
   - speaker: 
     content: "And so the cave collapsed, and the Great Buddha \u2014 the so-called
       \u201Conly hope\u201D \u2014 was buried. The sound drew the others here."
+    eventId: 
   - speaker: 
     content: Dust fills the air. Did the Leader shed a tear, or was it lost in the
       dust? You cannot see.
+    eventId: 
   - speaker: 
     content: "As the dust settled, the Leader stood revealed \u2014 alone and covered
       in dust."
+    eventId: 
   - speaker: The Leader
     content: "So\u2026 what now? Is anything even left? "
+    eventId: 
   - speaker: 
     content: "Such bitterness \u2014\u2014 and yet it's a taste shared by every heart
       present. Even yours, which now feels the sting that threatens to bring tears
       to your own eyes."
+    eventId: 
   - speaker: 
     content: "But you feel it \u2014\u2014 something remains beneath the cruel rock.
       And you say:"
+    eventId: 
   - speaker: You
     content: Watch.
+    eventId: 
   npcName: unknow
   nextdialog: {fileID: 1359509739}
   rockCollapseSound: {fileID: 0}
@@ -3347,7 +3356,7 @@ MonoBehaviour:
   npcName: the little
   option1: You alone?
   option2: Pinch her little face.
-  leave: Pet her head.(leave)
+  leave: Pet her head and leave.
   dialogs:
   - {fileID: 11400000, guid: 33c8925a1e93d594d88bf6d9d3673cbb, type: 2}
   - {fileID: 11400000, guid: c2bf5f9c1daec164da176d38d5ddf1da, type: 2}
@@ -3358,6 +3367,7 @@ MonoBehaviour:
   npcId: the little
   battleSceneName: cardbattle
   battleEnemyId: the little
+  isFinalBattle: 0
   interactKey: 101
   talkHint: {fileID: 0}
 --- !u!1 &1359509739
@@ -3408,6 +3418,7 @@ MonoBehaviour:
   dialogLines:
   - speaker: 
     content: END.
+    eventId: 
   npcName: unknow
   nextdialog: {fileID: 0}
 --- !u!1 &1364008902
@@ -3561,7 +3572,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1369836276
 Transform:
   m_ObjectHideFlags: 0
@@ -3592,7 +3603,7 @@ MonoBehaviour:
   dialogController: {fileID: 0}
   playerMovement: {fileID: 1568406119}
   npcName: the sorrowful
-  option1: 'How long you lived here? '
+  option1: 'How long have you lived here? '
   option2: Do you believe in the Buddha?
   leave: Bye.
   dialogs:
@@ -3600,6 +3611,7 @@ MonoBehaviour:
   npcId: another the sorrowful
   battleSceneName: cardbattle
   battleEnemyId: the stupid
+  isFinalBattle: 0
   interactKey: 101
   talkHint: {fileID: 0}
 --- !u!212 &1369836280
@@ -3702,14 +3714,19 @@ MonoBehaviour:
   dialogLines:
   - speaker: The Leader
     content: Here is our cave.
+    eventId: 
   - speaker: The Leader
     content: This is where we live now.
+    eventId: 
   - speaker: 
     content: He suddenly turned and handed you a deck of cards.
+    eventId: 
   - speaker: 
     content: 'You got a deck: two MORTALS, two STATUES, one CORPSE.'
+    eventId: 
   - speaker: 
     content: When you looked up, the Leader had disappeared.
+    eventId: 
   npcName: leader
   nextdialog: {fileID: 0}
 --- !u!1 &1447151530
@@ -5825,7 +5842,7 @@ MonoBehaviour:
   dialogController: {fileID: 1641985949}
   playerMovement: {fileID: 1568406119}
   npcName: the sorrowful
-  option1: 'How long you lived here? '
+  option1: 'How long have you lived here? '
   option2: Do you believe in the Buddha?
   leave: Bye.
   dialogs:
@@ -5838,6 +5855,7 @@ MonoBehaviour:
   npcId: the sorrowful
   battleSceneName: cardbattle
   battleEnemyId: the sorrowful
+  isFinalBattle: 0
   interactKey: 101
   talkHint: {fileID: 0}
 --- !u!1 &2052165691
@@ -5995,16 +6013,18 @@ MonoBehaviour:
     metNpcIds: []
     readyForBattle: 0
     battleUnlocked: 0
+    battleTutorialSeen: 0
     battleWon: 0
     battleLostOnce: 0
+    battleResultDialogShown: 0
+    lastBattleOutcome: 0
     lastBattleNpcId: 
+    resoluteRewardGranted: 0
   battleRequest:
     EnemyName: 
     IsFinal: 0
     EnemyId: 
     Seed: 0
-    PlayerDeckOverride: 
-    EnemyDeckOverride: 
 --- !u!4 &2061647908
 Transform:
   m_ObjectHideFlags: 0
@@ -6443,6 +6463,7 @@ MonoBehaviour:
   npcId: the lost
   battleSceneName: cardbattle
   battleEnemyId: the lost
+  isFinalBattle: 0
   interactKey: 101
   talkHint: {fileID: 0}
 --- !u!1 &2138961301
@@ -6639,7 +6660,7 @@ MonoBehaviour:
   npcName: leader
   option1: The history.
   option2: My friend.
-  leave: Leave
+  leave: Leave.
   dialogs:
   - {fileID: 11400000, guid: 8ccb6bd174245394db8ea175c3a9dca1, type: 2}
   - {fileID: 11400000, guid: 0b0106d1702c4ec4dbcb238104dde259, type: 2}

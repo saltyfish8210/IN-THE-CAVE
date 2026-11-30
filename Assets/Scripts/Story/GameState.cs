@@ -37,11 +37,15 @@ public class GameState : MonoBehaviour
         story.metNpcIds.Clear();
         story.readyForBattle = false;
         story.battleUnlocked = false;
+        story.battleTutorialSeen = false;
 
         story.battleWon = false;
         story.battleLostOnce = false;
+        story.battleResultDialogShown = false;
         story.lastBattleOutcome = BattleOutcome.None;
         story.lastBattleNpcId = string.Empty;
+
+        story.resoluteRewardGranted = false;
 
         battleRequest = null;
 

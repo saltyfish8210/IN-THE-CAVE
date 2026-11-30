@@ -82,7 +82,9 @@ public class StageTransition : MonoBehaviour
 
         player.transform.position = new Vector3(Camera.main.transform.position.x + 8, player.transform.position.y, player.transform.position.z);
 
-        GameState.Instance.ResetStory();
+        // 注意：阶段移动不是新游戏。这里不能 ResetStory()，
+        // 否则会清掉 mapIntroPlayed / NPC 进度 / 卡组奖励，
+        // 导致回到 map 或跨阶段时重复播放 Leader 入场对话。
 
         // 淡入（画面恢复）
         yield return StartCoroutine(Fade(1, 0));

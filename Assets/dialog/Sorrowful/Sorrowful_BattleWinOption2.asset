@@ -22,3 +22,6 @@ MonoBehaviour:
     content: She looks at you.
   - speaker: The Sorrowful
     content: Maybe you can persuade him to leave. Before it's too late.
+  - speaker: 
+    content: Then she hands you a card, the Resolute. You swap it with the Statue.
+    eventId: GiveResolute

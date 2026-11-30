@@ -22,6 +22,9 @@ public class SceneTransition : MonoBehaviour
     private Canvas fadeCanvas;
     private bool isTransitioning = false;
 
+    /// <summary>本次加载是从哪个场景发起的；地图开场演出用它判断是否来自 start。</summary>
+    public string LoadedFromScene { get; private set; } = "";
+
     void Awake()
     {
         // 单例模式
@@ -105,6 +108,8 @@ public class SceneTransition : MonoBehaviour
         // 淡出（画面变黑）
         yield return StartCoroutine(Fade(0, 1));
 
+        LoadedFromScene = SceneManager.GetActiveScene().name;
+
         // 加载新场景
         SceneManager.LoadScene(sceneName);
 
@@ -130,6 +135,7 @@ public class SceneTransition : MonoBehaviour
         isTransitioning = true;
 
         yield return StartCoroutine(Fade(0, 1));
+        LoadedFromScene = SceneManager.GetActiveScene().name;
         SceneManager.LoadScene(sceneIndex);
         yield return null;
         yield return StartCoroutine(Fade(1, 0));

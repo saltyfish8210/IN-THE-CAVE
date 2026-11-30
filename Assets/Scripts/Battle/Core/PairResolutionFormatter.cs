@@ -14,7 +14,6 @@ namespace InTheCave.Battle.Core
             int roundNumber = 0)
         {
             CardCatalog catalog = cards ?? CardCatalog.Default;
-            BattleConfig battleConfig = config ?? BattleConfig.Default;
             string enemy = string.IsNullOrEmpty(enemyDisplayName) ? "Enemy" : enemyDisplayName;
 
             string playerName = BattleText.KindName(resolution.PlayerCard, catalog);
@@ -75,14 +74,10 @@ namespace InTheCave.Battle.Core
             }
 
             sb.Append("  | You H").Append(resolution.PlayerHopeAfter)
-              .Append("/").Append(battleConfig.MaxHope)
               .Append(" F").Append(resolution.PlayerFaithAfter)
-              .Append("/").Append(battleConfig.MaxFaith)
               .Append("  ").Append(enemy)
               .Append(" H").Append(resolution.EnemyHopeAfter)
-              .Append("/").Append(battleConfig.MaxHope)
-              .Append(" F").Append(resolution.EnemyFaithAfter)
-              .Append("/").Append(battleConfig.MaxFaith);
+              .Append(" F").Append(resolution.EnemyFaithAfter);
 
             return sb.ToString();
         }

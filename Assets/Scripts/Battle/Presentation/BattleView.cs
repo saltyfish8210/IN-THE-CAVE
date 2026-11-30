@@ -54,11 +54,17 @@ public sealed class BattleView : IBattleView
         int maxFaith,
         int resolutePlays)
     {
-        TMPro.TMP_Text target = side == BattleSide.Player
-            ? _widgets.PlayerStats
-            : _widgets.EnemyStats;
-        target.text = "HOPE " + hope + "/" + maxHope
-                      + "     FAITH " + faith + "/" + maxFaith;
+        if (side == BattleSide.Player)
+        {
+            _widgets.PlayerHope.text = hope.ToString();
+            _widgets.PlayerFaith.text = faith.ToString();
+        }
+        else
+        {
+            _widgets.EnemyHope.text = hope.ToString();
+            _widgets.EnemyFaith.text = faith.ToString();
+        }
+
         if (_hand != null)
         {
             _hand.SetStats(side, hope, faith, maxFaith, resolutePlays);
@@ -68,7 +74,7 @@ public sealed class BattleView : IBattleView
     public void SetRoundPair(int round, int pair, int pairs)
     {
         int shown = Math.Max(1, Math.Min(pair, pairs));
-        _widgets.Round.text = "ROUND " + round + "  ·  PAIR " + shown + "/" + pairs;
+        _widgets.Round.text = BattleLocalization.RoundText(round, shown, pairs);
     }
 
     public void ShowOrderChoose(
@@ -87,12 +93,13 @@ public sealed class BattleView : IBattleView
         _hand.SetPlayerCardsInteractable(true);
         _hand.HideReveal();
 
-        _widgets.ReferenceText.text = "CARD STRENGTH & EFFECTS\n\n"
-            + CardReferenceFormatter.Format(_playerHand, _enemyHand, _cards);
-        _widgets.ActionLabel.text = "LOCK ORDER";
+        _widgets.ReferenceText.text = BattleLocalization.ReferenceText(
+            _playerHand, _enemyHand, _cards);
+        _widgets.ActionLabel.text = "锁定\n顺序";
         _widgets.ActionButton.interactable = true;
-        _widgets.Message.text = "Both hands are revealed. Click two cards to swap, then LOCK ORDER."
-            + (enemyLocked ? "  Enemy has locked an order." : string.Empty);
+        _widgets.EnemyStatus.text = enemyLocked ? "已锁定" : "思考中";
+        _widgets.Message.text = "双方手牌已公开。点两张牌交换顺序，然后按“锁定顺序”。"
+            + (enemyLocked ? "  敌人已锁定顺序。" : string.Empty);
     }
 
     public void ShowPlayerOrderLocked(IReadOnlyList<int> order)
@@ -101,17 +108,24 @@ public sealed class BattleView : IBattleView
         _hand.SetPlayerOrder(order);
         _hand.SetPlayerCardsInteractable(false);
         _hand.SetSelectedSlot(-1);
-        _widgets.ActionLabel.text = "LOCKED";
+        _widgets.ActionLabel.text = "已锁定";
         _widgets.ActionButton.interactable = false;
-        _widgets.Message.text = "Your order is locked. Waiting for opponent...";
+        _widgets.EnemyStatus.text = "思考中";
+        _widgets.Message.text = "你已锁定顺序，等待对手……";
     }
 
     public void ShowWaitingForOpponent()
     {
         _mode = Mode.Waiting;
         _widgets.ActionButton.interactable = false;
-        _widgets.ActionLabel.text = "WAITING";
-        _widgets.Message.text = "Waiting for opponent's order...";
+        _widgets.ActionLabel.text = "等待";
+        _widgets.EnemyStatus.text = "思考中";
+        _widgets.Message.text = "等待对手锁定顺序……";
+    }
+
+    public void ShowEnemyOrderLocked()
+    {
+        _widgets.EnemyStatus.text = "已锁定";
     }
 
     public void ShowOrdersRevealed(
@@ -131,9 +145,11 @@ public sealed class BattleView : IBattleView
         _hand.SetSelectedSlot(-1);
         _hand.HideReveal();
 
-        _widgets.ActionLabel.text = "RESOLVING...";
+        _widgets.ActionLabel.text = "结算中";
         _widgets.ActionButton.interactable = false;
-        _widgets.Message.text = "Both orders are locked — resolving pairs...";
+        _widgets.EnemyStatus.text = "已锁定";
+        _widgets.Message.text = "双方顺序已锁定，开始结算……";
+        AppendLog("双方顺序已锁定。");
     }
 
     public void ShowPairResolution(
@@ -148,21 +164,22 @@ public sealed class BattleView : IBattleView
             resolution.PlayerStrength,
             resolution.EnemyStrength);
 
-        string message = PairResolutionFormatter.Format(
-            resolution, _cards, _config, _enemyName, roundNumber);
-        if (waitForClick)
-        {
-            message += "\nClick left mouse to continue.";
-        }
-        _widgets.Message.text = message;
+        string pairText = BattleLocalization.FormatPair(
+            resolution, _cards, _enemyName, roundNumber);
+        _widgets.Message.text = waitForClick
+            ? pairText + "\n点击鼠标继续。"
+            : pairText;
+        AppendLog(pairText);
     }
 
     public void ShowRoundEnd(int round)
     {
         _mode = Mode.RoundEnd;
-        _widgets.ActionLabel.text = "CONTINUE";
+        _widgets.ActionLabel.text = "继续";
         _widgets.ActionButton.interactable = true;
-        _widgets.Message.text = "Round " + round + " complete. Next round reshuffles both decks.";
+        _widgets.EnemyStatus.text = "下一局";
+        _widgets.Message.text = "第 " + round + " 局结束。下一局双方重新洗牌发牌。";
+        AppendLog("第 " + round + " 局结束。");
     }
 
     public void ShowGameOver(
@@ -176,8 +193,10 @@ public sealed class BattleView : IBattleView
     {
         _mode = Mode.GameOver;
         _widgets.ActionButton.interactable = false;
-        _widgets.ActionLabel.text = "BATTLE OVER";
+        _widgets.ActionLabel.text = "战斗结束";
+        _widgets.EnemyStatus.text = string.Empty;
         _hand.SetPlayerCardsInteractable(false);
+        AppendLog("战斗结束：" + BattleLocalization.OutcomeText(outcome) + "。");
         _overlay.ShowGameOver(
             outcome,
             playerHope,
@@ -193,6 +212,21 @@ public sealed class BattleView : IBattleView
         _overlay.ShowDeckInspection(info);
     }
 
+    public void ShowTutorial(Action onDismiss)
+    {
+        _overlay.ShowTutorial(onDismiss);
+    }
+
+    public void ToggleReference()
+    {
+        _widgets.ReferencePanel.SetActive(!_widgets.ReferencePanel.activeSelf);
+    }
+
+    public void ToggleLog()
+    {
+        _widgets.LogPanel.SetActive(!_widgets.LogPanel.activeSelf);
+    }
+
     public void AppendLog(string line)
     {
         if (string.IsNullOrEmpty(line)) return;
@@ -203,6 +237,10 @@ public sealed class BattleView : IBattleView
             _logLines.RemoveAt(0);
         }
         _widgets.LogText.text = string.Join("\n", _logLines);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log("[Battle] " + line);
+#endif
     }
 
     public void ShowMessage(string message)
@@ -212,7 +250,8 @@ public sealed class BattleView : IBattleView
 
     public void ShowEnemyThinking()
     {
-        _widgets.Message.text = _enemyName + " is choosing an order...";
+        _widgets.EnemyStatus.text = "思考中";
+        _widgets.Message.text = _enemyName + " 正在选择顺序……";
     }
 
     private void OnPlayerCardClicked(int slot)
@@ -248,16 +287,16 @@ public sealed class BattleView : IBattleView
         {
             if (_draft == null || !_draft.IsValid())
             {
-                ShowMessage("Invalid order.");
+                ShowMessage("顺序无效。");
                 return;
             }
 
             _mode = Mode.Waiting;
             _hand.SetPlayerCardsInteractable(false);
             _hand.SetSelectedSlot(-1);
-            _widgets.ActionLabel.text = "LOCKED";
+            _widgets.ActionLabel.text = "已锁定";
             _widgets.ActionButton.interactable = false;
-            _widgets.Message.text = "Your order is locked. Waiting for opponent...";
+            _widgets.Message.text = "你已锁定顺序，等待对手……";
 
             if (OrderLockRequested != null)
             {
@@ -278,13 +317,12 @@ public sealed class BattleView : IBattleView
         Canvas canvas = BattleUiFactory.CreateCanvas(parent, "BattleCanvas");
         Transform root = canvas.transform;
 
-        _enemyName = string.IsNullOrEmpty(context.EnemyName) ? "Enemy" : context.EnemyName;
+        _enemyName = BattleLocalization.EnemyName(context.EnemyName);
         _cards = context.Cards ?? CardCatalog.Default;
         _config = context.Config ?? BattleConfig.Default;
 
-        _widgets = BattleLayout.Build(root, _enemyName, context.IsFinal);
-        _widgets.ReferenceText.text = "CARD STRENGTH & EFFECTS\n\n"
-            + "Both hands will be revealed at the start of each round.";
+        _widgets = BattleLayout.Build(root, _enemyName);
+        _widgets.ReferenceText.text = "卡牌强度与效果\n\n每局开始时双方手牌公开。";
         _widgets.ActionButton.onClick.AddListener(OnActionClicked);
         _widgets.InspectButton.onClick.AddListener(() =>
         {
@@ -293,6 +331,12 @@ public sealed class BattleView : IBattleView
 
         _hand = new HandView(
             root, context.HandSize, OnPlayerCardClicked, context.Cards, context.Visuals);
+
+        // Panels sit above the card/reveal layer but below the modal overlays,
+        // so opening them never gets hidden by a revealed card.
+        _widgets.ReferencePanel.transform.SetAsLastSibling();
+        _widgets.LogPanel.transform.SetAsLastSibling();
+
         _overlay = new BattleOverlayView(root, _enemyName, () =>
         {
             if (ReturnToMapRequested != null) ReturnToMapRequested();

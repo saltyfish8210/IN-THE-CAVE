@@ -30,6 +30,7 @@ public class DialogController : MonoBehaviour
     private bool isTyping;
     private bool dialogActive;
     private bool waitingForChoice;
+    private bool lineEventApplied;
 
     private Action onChoice1;
     private Action onChoice2;
@@ -55,6 +56,7 @@ public class DialogController : MonoBehaviour
             dialogText.text = lines[index].content;
             isTyping = false;
             nextArrow.SetActive(true);
+            ApplyLineEvent();
         }
         else
         {
@@ -96,6 +98,7 @@ public class DialogController : MonoBehaviour
     void ShowLine()
     {
         nameText.text = lines[index].speaker;
+        lineEventApplied = false;
         StopAllCoroutines();
         StartCoroutine(TypeLine(lines[index].content));
     }
@@ -113,6 +116,17 @@ public class DialogController : MonoBehaviour
 
         isTyping = false;
         nextArrow.SetActive(true);
+        ApplyLineEvent();
+    }
+
+    /// <summary>整句显示完毕（自然打完或点击跳过）后触发一次逐句事件。</summary>
+    void ApplyLineEvent()
+    {
+        if (lineEventApplied) return;
+        lineEventApplied = true;
+
+        if (lines == null || index < 0 || index >= lines.Length) return;
+        DialogLineEvents.Apply(lines[index].eventId);
     }
 
     public void EndDialog()

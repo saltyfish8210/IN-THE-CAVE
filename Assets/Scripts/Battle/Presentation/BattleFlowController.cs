@@ -65,16 +65,68 @@ public sealed class BattleFlowController : MonoBehaviour
 
     public void Begin()
     {
+        if (!_autoPlay && !TutorialSeen())
+        {
+            _view.ShowTutorial(BeginBattle);
+            return;
+        }
+
+        BeginBattle();
+    }
+
+    private void BeginBattle()
+    {
+        if (!_autoPlay)
+        {
+            MarkTutorialSeen();
+        }
+
         string aiName = _enemyProvider.DisplayName;
-        _view.AppendLog("Enemy AI: " + (string.IsNullOrEmpty(aiName) ? "Unknown" : aiName) + ".");
+        _view.AppendLog("敌方 AI：" + BattleLocalization.AiName(aiName) + "。");
         _engine.StartBattle();
         UpdateStats();
         EnterOrderPhase();
     }
 
+    private static bool TutorialSeen()
+    {
+        if (GameState.Instance != null)
+        {
+            return GameState.Instance.story.battleTutorialSeen;
+        }
+        return PlayerPrefs.GetInt("BattleTutorialSeen", 0) != 0;
+    }
+
+    private static void MarkTutorialSeen()
+    {
+        if (GameState.Instance != null)
+        {
+            GameState.Instance.story.battleTutorialSeen = true;
+        }
+        else
+        {
+            PlayerPrefs.SetInt("BattleTutorialSeen", 1);
+        }
+    }
+
     private void Update()
     {
+        if (_view != null)
+        {
+            if (Input.GetKeyDown(KeyCode.R)) _view.ToggleReference();
+            if (Input.GetKeyDown(KeyCode.L)) _view.ToggleLog();
+        }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (Input.GetKeyDown(KeyCode.F8))
+        {
+            if (GameState.Instance != null)
+            {
+                GameState.Instance.story.battleTutorialSeen = false;
+            }
+            PlayerPrefs.DeleteKey("BattleTutorialSeen");
+            Debug.Log("[Battle] Tutorial reset. Re-enter the battle scene to see it.");
+        }
         if (Input.GetKeyDown(KeyCode.F9)) ForceOutcome(BattleOutcome.PlayerWin);
         if (Input.GetKeyDown(KeyCode.F10)) ForceOutcome(BattleOutcome.EnemyWin);
         if (Input.GetKeyDown(KeyCode.F11)) ForceOutcome(BattleOutcome.Draw);
@@ -114,10 +166,11 @@ public sealed class BattleFlowController : MonoBehaviour
             return;
         }
 
-        string line = BattleLogFormatter.Format(battleEvent);
-        if (!string.IsNullOrEmpty(line))
+        // BattleView logs the player-facing lines in Chinese (orders, pairs,
+        // round end, result). Only the round banner is added here.
+        if (battleEvent.Type == BattleEventType.RoundStarted)
         {
-            _view.AppendLog(line);
+            _view.AppendLog("—— 第 " + battleEvent.Round + " 局 ——");
         }
     }
 
@@ -183,7 +236,8 @@ public sealed class BattleFlowController : MonoBehaviour
         }
         else if (!_playerOrderLocked)
         {
-            _view.ShowMessage("Enemy has locked an order. Choose yours.");
+            _view.ShowEnemyOrderLocked();
+            _view.ShowMessage("敌人已锁定顺序，请选择你的顺序。");
         }
     }
 
@@ -197,7 +251,7 @@ public sealed class BattleFlowController : MonoBehaviour
         int[] normalized = NormalizeOrder(BattleSide.Player, order);
         if (!_engine.TryLockOrder(BattleSide.Player, normalized))
         {
-            _view.ShowMessage("Invalid order.");
+            _view.ShowMessage("顺序无效。");
             return;
         }
 

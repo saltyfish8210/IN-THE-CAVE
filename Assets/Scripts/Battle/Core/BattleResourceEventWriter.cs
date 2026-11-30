@@ -26,8 +26,8 @@ namespace InTheCave.Battle.Core
                 hopeDelta: state.Hope - hopeBefore,
                 faithDelta: state.Faith - faithBefore,
                 message: BattleText.SideName(side, enemyDisplayName)
-                         + ": HOPE " + state.Hope + "/" + config.MaxHope
-                         + " / FAITH " + state.Faith + "/" + config.MaxFaith));
+                         + ": HOPE " + state.Hope
+                         + " / FAITH " + state.Faith));
 
             if (change.FaithDepleted)
             {

@@ -24,6 +24,7 @@ public interface IBattleView
         bool enemyLocked);
 
     void ShowPlayerOrderLocked(IReadOnlyList<int> order);
+    void ShowEnemyOrderLocked();
     void ShowWaitingForOpponent();
 
     void ShowOrdersRevealed(
@@ -44,6 +45,9 @@ public interface IBattleView
         int maxFaith);
 
     void ShowDeckInspection(DeckInspectionInfo info);
+    void ShowTutorial(Action onDismiss);
+    void ToggleReference();
+    void ToggleLog();
     void AppendLog(string line);
     void ShowMessage(string message);
     void ShowEnemyThinking();

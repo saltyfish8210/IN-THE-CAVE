@@ -47,6 +47,12 @@ public class BattleReturnDialogRouter : MonoBehaviour
 
         var story = GameState.Instance.story;
 
+        // 同一场战斗的结果只自动弹一次；之后回到地图不再重复触发。
+        if (story.battleResultDialogShown)
+        {
+            yield break;
+        }
+
         // 必须要有战斗来源 NPC，才能精确路由
         var targetNpcId = story.lastBattleNpcId;
         if (string.IsNullOrEmpty(targetNpcId))
@@ -74,12 +80,14 @@ public class BattleReturnDialogRouter : MonoBehaviour
 
         if (BattleStoryResultPolicy.Passes(story.lastBattleOutcome))
         {
+            story.battleResultDialogShown = true;
             target.TriggerBattleWinMain();
             target.TriggerImmediateDialog();
             triggered = true;
         }
         else if (BattleStoryResultPolicy.Fails(story.lastBattleOutcome))
         {
+            story.battleResultDialogShown = true;
             target.TriggerBattleLose();
             target.TriggerImmediateDialog();
             triggered = true;

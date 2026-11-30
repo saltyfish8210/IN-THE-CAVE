@@ -23,7 +23,7 @@ public static class BattleRequestResolver
 
         if (storyMode)
         {
-            setup.EnemyName = request.EnemyName;
+            setup.EnemyName = BattleLocalization.EnemyName(request.EnemyName);
             setup.EnemyId = string.IsNullOrEmpty(request.EnemyId)
                 ? BattleContent.DefaultEnemyId
                 : request.EnemyId;
@@ -50,7 +50,7 @@ public static class BattleRequestResolver
             bool wasFallback;
             BattleEnemyDefinition definition = ResolveDefinition(enemyId, catalog, out wasFallback);
             setup.EnemyId = definition.Id;
-            setup.EnemyName = definition.DisplayName;
+            setup.EnemyName = BattleLocalization.EnemyName(definition.DisplayName);
             setup.IsFinal = false;
             setup.Seed = debugSeed != 0 ? debugSeed : GenerateSeed();
             setup.PlayerDeck = BuildPlayerDeck(definition);
@@ -98,12 +98,16 @@ public static class BattleRequestResolver
 
     private static CardKind[] BuildPlayerDeck(BattleEnemyDefinition definition)
     {
+        CardKind[] deck;
+
         if (definition != null && definition.HasPlayerDeck)
         {
             BattleDeck special = new BattleDeck(definition.PlayerDeck);
             if (special.Count == BattleConfig.Default.DeckSize)
             {
-                return special.ToArray();
+                deck = special.ToArray();
+                ApplyStoryDeckRewards(deck);
+                return deck;
             }
 
             Debug.LogWarning("[Battle] Player deck override for '" + definition.Id
@@ -111,7 +115,35 @@ public static class BattleRequestResolver
                              + " cards; using the default player deck.");
         }
 
-        return new BattleDeck(BattleContent.PlayerDeck).ToArray();
+        deck = new BattleDeck(BattleContent.PlayerDeck).ToArray();
+        ApplyStoryDeckRewards(deck);
+        return deck;
+    }
+
+    /// <summary>剧情奖励：悲伤者给出的『坚定』会替换玩家牌组里的一张『佛像』。</summary>
+    private static void ApplyStoryDeckRewards(CardKind[] deck)
+    {
+        if (deck == null
+            || GameState.Instance == null
+            || GameState.Instance.story == null
+            || !GameState.Instance.story.resoluteRewardGranted)
+        {
+            return;
+        }
+
+        // 最终战等特殊牌组本身已经带『坚定』时不再重复替换。
+        if (Array.IndexOf(deck, CardKind.Resolute) >= 0)
+            return;
+
+        int statueIndex = Array.IndexOf(deck, CardKind.Statue);
+        if (statueIndex >= 0)
+        {
+            deck[statueIndex] = CardKind.Resolute;
+        }
+        else
+        {
+            Debug.LogWarning("[Battle] Resolute reward granted, but the player deck has no Statue to replace.");
+        }
     }
 
 

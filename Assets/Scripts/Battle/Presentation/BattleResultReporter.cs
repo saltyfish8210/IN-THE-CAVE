@@ -21,6 +21,7 @@ public sealed class BattleResultReporter
         StoryBattleResult result = BattleStoryResultPolicy.Resolve(outcome);
         if (_storyMode && GameState.Instance != null && result.WriteFlags)
         {
+            GameState.Instance.story.battleResultDialogShown = false;
             GameState.Instance.story.lastBattleOutcome = outcome;
             GameState.Instance.story.battleWon = BattleStoryResultPolicy.Passes(outcome);
             GameState.Instance.story.battleLostOnce = BattleStoryResultPolicy.Fails(outcome);

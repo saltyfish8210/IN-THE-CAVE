@@ -14,18 +14,15 @@ public class Performation1 : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        // ⭐ 如果已经见过村长，说明不是第一次进入主世界
-        if (GameState.Instance != null &&
-            GameState.Instance.story != null &&
-            GameState.Instance.story.mapIntroPlayed)
+        // ⭐ 只有从 start 首次进入 map 才播放这段入场演出；
+        // 战斗返回 map 时不重播。
+        if (!mapdialog1.ShouldPlayIntro())
         {
-            // 直接禁用这个演出
             gameObject.SetActive(false);
             return;
         }
 
-        DontDestroyOnLoad(this.gameObject);
-
+        // 入场演出只属于 map 场景；不要跨场景保留，避免战斗返回后出现重复演出物体。
         wall.SetActive(false);
         playerMovement = player.GetComponent<Map.PlayerAnimController>();
 
@@ -42,7 +39,7 @@ public class Performation1 : MonoBehaviour
         if (ismoving != true)
             return;
 
-        // 这个对象会 DontDestroyOnLoad；如果演出没结束就切场景，场景内的引用会被销毁。
+        // 如果演出没结束就切场景，场景内的引用会被销毁。
         if (leader == null || player == null || playerMovement == null)
         {
             ismoving = false;
@@ -57,7 +54,8 @@ public class Performation1 : MonoBehaviour
             ismoving = false;
             if (wall != null)
                 wall.SetActive(true);
-            playerMovement.EnableMove(true);
+
+            // 入场对白播放完之前保持锁定移动，避免玩家跳过对话直接去找 NPC。
             if (dialog != null)
                 dialog.SetActive(true);
         }

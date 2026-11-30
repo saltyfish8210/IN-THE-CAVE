@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,6 +9,8 @@ public static class BattleUiFactory
 {
     private static TMP_FontAsset _font;
     private static bool _fontResolved;
+    private static TMP_FontAsset _descriptionFont;
+    private static bool _descriptionFontResolved;
 
     public static Canvas CreateCanvas(Transform parent, string name)
     {
@@ -114,7 +117,7 @@ public static class BattleUiFactory
             go.transform,
             "Label",
             label,
-            24,
+            BattleUiTheme.ButtonSize,
             Color.white,
             size,
             Vector2.zero,
@@ -145,16 +148,62 @@ public static class BattleUiFactory
         }
     }
 
+    /// <summary>Card descriptions use the same CJK pixel face as the rest of the battle UI.</summary>
+    public static TMP_FontAsset ResolveDescriptionFont()
+    {
+        if (_descriptionFontResolved) return _descriptionFont;
+        _descriptionFontResolved = true;
+
+        _descriptionFont = ResolveFont();
+        return _descriptionFont;
+    }
+
     private static TMP_FontAsset ResolveFont()
     {
         if (_fontResolved) return _font;
         _fontResolved = true;
 
-        _font = TMP_Settings.defaultFontAsset;
+        // Chinese battle copy needs the pixel font with CJK glyphs.
+        _font = Resources.Load<TMP_FontAsset>("Fonts & Materials/HYPixel11pxJ-2 SDF");
+        if (_font == null)
+        {
+            _font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Silkscreen-Regular SDF");
+        }
+        if (_font == null)
+        {
+            _font = TMP_Settings.defaultFontAsset;
+        }
         if (_font == null)
         {
             _font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
         }
+
+        ConfigureFont(_font);
         return _font;
+    }
+
+    /// <summary>
+    /// Allow TMP to grow extra atlases for the large CJK set, and add a full
+    /// Chinese fallback so an unusual glyph never renders as a blank box.
+    /// </summary>
+    private static void ConfigureFont(TMP_FontAsset font)
+    {
+        if (font == null) return;
+
+        font.isMultiAtlasTexturesEnabled = true;
+
+        TMP_FontAsset fallback = Resources.Load<TMP_FontAsset>(
+            "Fonts & Materials/阿里巴巴普惠体 SDF");
+        if (fallback == null || fallback == font) return;
+
+        fallback.isMultiAtlasTexturesEnabled = true;
+        if (font.fallbackFontAssetTable == null)
+        {
+            font.fallbackFontAssetTable = new List<TMP_FontAsset>();
+        }
+        if (!font.fallbackFontAssetTable.Contains(fallback))
+        {
+            font.fallbackFontAssetTable.Add(fallback);
+        }
     }
 }

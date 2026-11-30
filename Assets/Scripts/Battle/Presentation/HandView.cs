@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using InTheCave.Battle.Core;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -9,15 +10,12 @@ using UnityEngine;
 /// </summary>
 public sealed class HandView
 {
-    private const float PlayerHandY = -270f;
-    private const float EnemyHandY = 290f;
-    private const float RevealSpacing = 220f;
-    private const float RevealShift = 28f;
-
     private readonly CardFaceView[] _playerCards;
     private readonly CardFaceView[] _enemyCards;
     private readonly CardFaceView _playerReveal;
     private readonly CardFaceView _enemyReveal;
+    private readonly TMP_Text _playerStrengthText;
+    private readonly TMP_Text _enemyStrengthText;
     private readonly Action<int> _onPlayerSlotClicked;
 
     private IReadOnlyList<CardKind> _playerHand;
@@ -41,10 +39,11 @@ public sealed class HandView
         for (int i = 0; i < handSize; i++)
         {
             int slot = i;
-            float x = (i - (handSize - 1) * 0.5f) * BattleUiConstants.CardSpacing;
+            float x = BattleUiConstants.PlayerHandCenter.x
+                      + (i - (handSize - 1) * 0.5f) * BattleUiConstants.CardSpacing;
             CardFaceView card = new CardFaceView(
                 root, "PlayerCard" + i, BattleUiConstants.CardSize,
-                new Vector2(x, PlayerHandY), cards, visuals);
+                new Vector2(x, BattleUiConstants.PlayerHandCenter.y), cards, visuals);
             if (card.Button != null)
             {
                 card.Button.onClick.AddListener(() => OnPlayerSlotClicked(slot));
@@ -56,24 +55,40 @@ public sealed class HandView
         _enemyCards = new CardFaceView[handSize];
         for (int i = 0; i < handSize; i++)
         {
-            float x = (i - (handSize - 1) * 0.5f) * BattleUiConstants.CardSpacing;
+            float x = BattleUiConstants.EnemyHandCenter.x
+                      + (i - (handSize - 1) * 0.5f) * BattleUiConstants.CardSpacing;
             CardFaceView card = new CardFaceView(
                 root, "EnemyCard" + i, BattleUiConstants.CardSize,
-                new Vector2(x, EnemyHandY), cards, visuals, interactive: false);
+                new Vector2(x, BattleUiConstants.EnemyHandCenter.y), cards, visuals, interactive: false);
             card.SetVisible(false);
             _enemyCards[i] = card;
         }
 
         _playerReveal = new CardFaceView(
-            root, "PlayerReveal", BattleUiConstants.CardSize,
-            new Vector2(-RevealSpacing * 0.5f - RevealShift, 10f - RevealShift),
+            root, "PlayerReveal", BattleUiConstants.RevealCardSize,
+            BattleUiConstants.PlayerRevealSlot,
             cards, visuals, interactive: false);
         _enemyReveal = new CardFaceView(
-            root, "EnemyReveal", BattleUiConstants.CardSize,
-            new Vector2(RevealSpacing * 0.5f + RevealShift, 10f + RevealShift),
+            root, "EnemyReveal", BattleUiConstants.RevealCardSize,
+            BattleUiConstants.EnemyRevealSlot,
             cards, visuals, interactive: false);
+        _playerReveal.SetStrengthBadgeVisible(false);
+        _enemyReveal.SetStrengthBadgeVisible(false);
         _playerReveal.SetVisible(false);
         _enemyReveal.SetVisible(false);
+
+        _playerStrengthText = BattleUiFactory.CreateText(
+            root, "PlayerStrength", string.Empty,
+            BattleUiTheme.CenterStrengthSize, BattleUiTheme.BoardText,
+            new Vector2(140f, 240f), new Vector2(180f, 0f),
+            TextAlignmentOptions.Center);
+        _enemyStrengthText = BattleUiFactory.CreateText(
+            root, "EnemyStrength", string.Empty,
+            BattleUiTheme.CenterStrengthSize, BattleUiTheme.BoardText,
+            new Vector2(140f, 240f), new Vector2(-180f, 0f),
+            TextAlignmentOptions.Center);
+        _playerStrengthText.gameObject.SetActive(false);
+        _enemyStrengthText.gameObject.SetActive(false);
     }
 
     public void SetHands(
@@ -139,12 +154,19 @@ public sealed class HandView
         _playerReveal.SetVisible(true);
         _enemyReveal.SetFaceUpResolved(enemyCard, enemyStrength);
         _enemyReveal.SetVisible(true);
+
+        _playerStrengthText.text = playerStrength.ToString();
+        _playerStrengthText.gameObject.SetActive(true);
+        _enemyStrengthText.text = enemyStrength.ToString();
+        _enemyStrengthText.gameObject.SetActive(true);
     }
 
     public void HideReveal()
     {
         _playerReveal.SetVisible(false);
         _enemyReveal.SetVisible(false);
+        _playerStrengthText.gameObject.SetActive(false);
+        _enemyStrengthText.gameObject.SetActive(false);
     }
 
     private void OnPlayerSlotClicked(int slot)

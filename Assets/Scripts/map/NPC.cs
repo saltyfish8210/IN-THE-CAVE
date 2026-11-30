@@ -247,6 +247,7 @@ public class NPCInteract : MonoBehaviour
         // 清除上一场战斗的结果，避免中途返回时误触发上场的胜负对话
         GameState.Instance.story.battleWon = false;
         GameState.Instance.story.battleLostOnce = false;
+        GameState.Instance.story.battleResultDialogShown = false;
         GameState.Instance.story.lastBattleOutcome = BattleOutcome.None;
         // 新战斗：敌人显示名 + 牌组键；剧情路由 id 仍由 StoryFlags.lastBattleNpcId 负责
         string enemyId = string.IsNullOrEmpty(battleEnemyId) ? npcId : battleEnemyId;
@@ -349,6 +350,7 @@ public class NPCInteract : MonoBehaviour
 
         GameState.Instance.story.battleWon = false;
         GameState.Instance.story.battleLostOnce = false;
+        GameState.Instance.story.battleResultDialogShown = false;
         GameState.Instance.story.lastBattleOutcome = BattleOutcome.None;
         GameState.Instance.story.lastBattleNpcId = string.Empty;
     }

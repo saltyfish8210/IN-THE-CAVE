@@ -31,6 +31,7 @@ public sealed class CardFaceView
 
     private readonly Image _background;
     private readonly Image _outline;
+    private readonly Image _strengthBadge;
     private readonly TMP_Text _label;
     private readonly TMP_Text _strength;
     private readonly TMP_Text _description;
@@ -76,29 +77,29 @@ public sealed class CardFaceView
             root.transform,
             "Label",
             "?",
-            26,
+            BattleUiTheme.CardLabelSize,
             Color.white,
             new Vector2(size.x - 20f, size.y * 0.45f),
             new Vector2(0f, size.y * 0.12f),
             TextAlignmentOptions.Center);
 
-        Image strengthBadge = BattleUiFactory.CreateImage(
+        _strengthBadge = BattleUiFactory.CreateImage(
             root.transform,
             "StrengthBadge",
             new Color(0f, 0f, 0f, 0.55f),
             new Vector2(64f, 34f),
             Vector2.zero);
-        RectTransform badgeRect = strengthBadge.rectTransform;
+        RectTransform badgeRect = _strengthBadge.rectTransform;
         badgeRect.anchorMin = new Vector2(1f, 1f);
         badgeRect.anchorMax = new Vector2(1f, 1f);
         badgeRect.pivot = new Vector2(1f, 1f);
         badgeRect.anchoredPosition = new Vector2(-6f, -6f);
 
         _strength = BattleUiFactory.CreateText(
-            strengthBadge.transform,
+            _strengthBadge.transform,
             "Strength",
             string.Empty,
-            22,
+            BattleUiTheme.CardStrengthSize,
             Color.white,
             new Vector2(64f, 34f),
             Vector2.zero,
@@ -108,11 +109,13 @@ public sealed class CardFaceView
             root.transform,
             "Description",
             string.Empty,
-            15,
+            BattleUiTheme.CardDescriptionSize,
             new Color(1f, 1f, 1f, 0.85f),
-            new Vector2(size.x - 16f, size.y * 0.4f),
-            new Vector2(0f, -size.y * 0.25f),
+            new Vector2(size.x - 6f, size.y * 0.5f),
+            new Vector2(0f, -size.y * 0.27f),
             TextAlignmentOptions.Center);
+        _description.font = BattleUiFactory.ResolveDescriptionFont();
+        _description.lineSpacing = BattleUiTheme.CardDescriptionLineSpacing;
 
         Root = root;
         SetFaceDown();
@@ -150,12 +153,17 @@ public sealed class CardFaceView
         _background.color = style.Background;
 
         CardDefinition definition = _cards.Get(kind);
-        _label.text = definition.DisplayName;
-        string description = "STR = " + CardStrengthPreview.Describe(definition);
-        if (!string.IsNullOrEmpty(definition.EffectDescription)
-            && !string.Equals(definition.EffectDescription, "none", System.StringComparison.OrdinalIgnoreCase))
+        _label.text = BattleLocalization.CardName(kind);
+
+        string description = "强度：" + BattleLocalization.StrengthText(definition);
+        string effect = BattleLocalization.EffectText(definition);
+        if (!string.IsNullOrEmpty(effect) && effect != "无")
         {
-            description += "\nEFFECT: " + definition.EffectDescription;
+            description += "\n效果：" + effect;
+        }
+        if (definition.IsBuddhaClass)
+        {
+            description += "\n佛像类";
         }
         _description.text = description;
         return definition;
@@ -164,6 +172,11 @@ public sealed class CardFaceView
     public void SetVisible(bool visible)
     {
         Root.SetActive(visible);
+    }
+
+    public void SetStrengthBadgeVisible(bool visible)
+    {
+        _strengthBadge.gameObject.SetActive(visible);
     }
 
     public void SetSelected(bool selected)

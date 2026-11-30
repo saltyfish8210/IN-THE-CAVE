@@ -1628,7 +1628,7 @@ MonoBehaviour:
     content: He lay still, the ghost of that smile lingering, though his eyes were
       shut.
   - speaker: 
-    content: And you fall in sleep......
+    content: And you fall asleep......
   npcName: friend
   nextdialog: {fileID: 1732682298}
 --- !u!4 &1536204990
